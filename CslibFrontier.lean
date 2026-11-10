@@ -4426,6 +4426,7 @@ public import CslibFrontier.DataStructure.VanEmdeBoas.WordRAM.Successor
 public import CslibFrontier.DataStructure.WordRAM.Randomized.ObliviousSequence
 public import CslibFrontier.DataStructure.WordRAM.Randomized.StateTransition
 public import CslibFrontier.DataStructure.WordRAM.StateTransition
+public import CslibFrontier.Databases.Relational.Basic
 public import CslibFrontier.Foundations.Algebra.DFT
 public import CslibFrontier.Foundations.Algebra.FiniteMagnitude
 public import CslibFrontier.Foundations.Algebra.GeometricTail

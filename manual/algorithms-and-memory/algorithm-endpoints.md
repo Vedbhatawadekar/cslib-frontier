@@ -2,6 +2,64 @@
 
 These results are clients of the RAM and specification models, not additional execution models. Several sections describe a result through its curated formal abstract, which restated the actual model, encoding, quantifiers and bounds with a checked bridge to the library. The abstracts were retired on 2026-11-08: their links are pinned to revisions that contain them, and the current statement is the library theorem that the bridge applied. This survey inspected the abstracts' source statements; it did not rerun their audits or render their PDFs [cslib-frontier][complexitylib].
 
+## Relational joins and semijoin reduction
+
+Start with a bootstrapped checkout as described in [getting started](../workflows/getting-started.md).
+Import `CslibFrontier.Databases.Relational.Basic` and open `Cslib.Database` for binary operations.
+`Row D S` is a typed assignment on a finite attribute set, and `Table D S` is a finite set of
+rows. Column types can be infinite or empty; attribute and value equality must be decidable.
+These are set semantics, with no duplicates, SQL NULL values, or aggregate weights.
+
+`join R Q` forms compatible pairs on the union of their schemas. Apply `mem_join` to replace
+membership with membership of the two restrictions. `semijoin R Q` keeps precisely those
+left rows with a matching right row; `mem_semijoin` exposes that witness.
+`join_semijoin_left R Q` proves that reducing the left input preserves the binary join.
+The [checked guide chapter](../../guide/CslibFrontierGuide/Databases.lean) constructs tables on
+`{0, 1}` and `{1, 2}` and demonstrates removal of an unmatched row.
+The [complete test client](../../CslibFrontierTests/Databases/Relational.lean) also covers empty
+tables, disjoint and nullary schemas, and heterogeneous column types. From the repository root:
+
+```bash
+lake build --wfail --iofail CslibFrontier.Databases.Relational.Basic CslibFrontierTests.Databases.Relational
+```
+
+A successful build checks the executable examples and the join-preservation proof. If a row
+has the wrong type, first check its schema: a semijoin keeps the left schema, whereas a join
+uses the union. If a concrete example does not close with `decide`, inspect compatibility on
+shared attributes and whether the right input is empty. Do not assume disjoint schemas imply
+a semijoin is the identity when the right input has no rows.
+
+The source model is [Yannakakis 1981](https://www.vldb.org/dblp/db/conf/vldb/Yannakakis81.html),
+Section 2, p. 83. The operations are finite-set programs, without a machine cost model:
+semantic correctness does not provide the source's complexity guarantee.
+
+### Evaluate a supplied join tree
+
+Import `CslibFrontier.Databases.Relational.Yannakakis`. `JoinTree R S` records a root bag `R`
+and the union `S` of all bags. Start with `JoinTree.leaf`; `JoinTree.attach p q h` adds the
+root of `q` as a child of the root of `p`. The certificate `h` requires every attribute shared
+by the two subtrees to occur in both endpoint bags. This is the separator form of running
+intersection. Repeated attachment allows multiple children, and each leaf is a relation
+occurrence, so identical schemas need not be identified. There is no conversion theorem from
+a separately supplied graph or hypergraph representation.
+
+Supply the input as `p.Tables`: a table at a leaf, and a pair at an attachment. `p.bottomUp d`
+filters parents against reduced children. `p.topDown d A` filters descendants using a supplied
+root table `A`; the preservation theorem requires `A` to be a subset of the original root.
+For the complete algorithm use `p.evaluate (p.reduce d)`, which chooses the correct root
+argument internally. `evaluate_bottomUp` and `evaluate_reduce` prove join preservation;
+`mem_evaluate_reduce` identifies the final result with `p.Satisfies d`, the declarative
+condition that every input relation contains the appropriate restriction. A missing separator
+proof indicates that the chosen attachment may violate running intersection; it is not an
+extra data assumption about the input rows.
+
+The source locators are Yannakakis, Section 2, characterization (2), pp. 84–85 (join trees),
+property (3), p. 85 (full reduction), and Section 4, p. 86 (evaluation after reduction).
+The paper invokes a semijoin reducer from Bernstein–Goodman rather than displaying these two
+passes. The implementation realizes that reduction specification with bottom-up and top-down
+passes. It covers full joins, not the projected-query extension or the input/output complexity
+conclusion of Theorem 4.1. It neither discovers a join tree nor decides acyclicity.
+
 ## Sorting and selection
 
 [abstracts/CslibFrontierAbstracts/RandomizedWordRAMAbstract.lean](https://github.com/cslib-community/cslib-frontier/blob/13e6a31951bf1c89a1a6258c44f9444aecbbefd8/abstracts/CslibFrontierAbstracts/RandomizedWordRAMAbstract.lean) (retired; its bridge applied [Quicksort.lean](../../CslibFrontier/Algorithms/WordRAM/Quicksort.lean) and [Quickselect.lean](../../CslibFrontier/Algorithms/WordRAM/Quickselect.lean)) gives one fixed 16-register program for in-place randomized quicksort and one for quickselect, in the exact Word-RAM basis with unit-cost finite-interval `rand`.
