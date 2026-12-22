@@ -18,10 +18,10 @@ import Mathlib.Basic.Finite.Sum
 
 A *join tree* of a nonempty family of finite attribute sets (*bags*) is a tree on the members of
 the family with the *running-intersection property*: for every attribute, the nodes whose bags
-contain it induce a connected subtree. Here a full conjunctive query is called *acyclic* when the
-family of its relation schemas has a join tree. This is a definition; no equivalence with another
-notion of acyclicity is proved. A join tree has at least one node, so the query with no relations
-is excluded.
+contain it induce a subgraph that is empty or connected. Here a full conjunctive query is called
+*acyclic* when the family of its relation schemas has a join tree. This is a definition; no
+equivalence with another notion of acyclicity is proved. A join tree has at least one node, so the
+query with no relations is excluded.
 
 `JoinTree R S` presents a join tree inductively, with root bag `R` and union of bags `S`, so that
 algorithms can recurse on it. A tree is a single bag, or arises by attaching a child subtree to the
@@ -156,8 +156,8 @@ theorem isTree_graph (p : JoinTree R S) : p.graph.IsTree := by
       Nat.card (p.Node ⊕ q.Node)
     omega
 
-/-- Running intersection: the nodes whose bags contain a given attribute induce a connected
-subtree. -/
+/-- Running intersection: the nodes whose bags contain a given attribute induce a subgraph that is
+empty (when the attribute is outside the schema) or connected. -/
 theorem preconnected_bag (p : JoinTree R S) (a : Attr) :
     (p.graph.induce {x | a ∈ p.bag x}).Preconnected := by
   induction p with

@@ -85,18 +85,25 @@ input tables, not the sizes of intermediate joins.
 A {name}`Cslib.Database.JoinTree` is built from single schemas by attaching child subtrees to the
 root. Each attachment asks for a proof that attributes shared by the two parts lie in both
 endpoint schemas. This is the running-intersection property:
-{name}`Cslib.Database.JoinTree.preconnected_bag` shows that the nodes containing any attribute are
-connected, and {name}`Cslib.Database.JoinTree.exists_iso_of_isTree` shows that every finite tree
+{name}`Cslib.Database.JoinTree.preconnected_bag` shows that the nodes containing a given attribute
+form a subgraph that is empty or connected, and
+{name}`Cslib.Database.JoinTree.exists_iso_of_isTree` shows that every finite tree
 with that property arises this way.
+
+{name}`Cslib.Database.JoinTree.Tables` is the input of a query: one table for each node. It is
+built along the tree, and its `table` field reads the table at a node.
 
 ```lean
 abbrev pair : JoinTree leftSchema (leftSchema ∪ rightSchema) :=
   .attach (.leaf leftSchema) (.leaf rightSchema) (by decide)
 
 def tables : pair.Tables (fun _ => Nat) :=
-  (leftTable, {rightRow 20 30, rightRow 50 60})
+  .attach (.leaf leftTable) (.leaf {rightRow 20 30, rightRow 50 60})
 
-example : pair.reduce tables = ({leftRow 10 20}, {rightRow 20 30}) := by
+example : (pair.reduce tables).table (.inl ()) = {leftRow 10 20} := by
+  decide
+
+example : (pair.reduce tables).table (.inr ()) = {rightRow 20 30} := by
   decide
 ```
 
