@@ -34,10 +34,6 @@ The operations use set semantics: duplicate rows carry no multiplicity.
 * `mem_join`: restriction-based semantics of natural join.
 * `semijoin_eq_project_join`: semijoin is the projection of the natural join to the left schema.
 * `join_semijoin_left`, `join_semijoin_right`: semijoin reduction preserves natural join.
-
-## References
-
-* [M. Yannakakis, *Algorithms for Acyclic Database Schemes*][Yannakakis1981]
 -/
 
 public section
@@ -62,10 +58,6 @@ omit [DecidableEq Attr] in
 /-- Agreement of rows is symmetric. -/
 theorem Compatible.symm {r : Row D S} {q : Row D T} (h : Compatible r q) :
     Compatible q r := fun a ht hs => (h a hs ht).symm
-
-omit [DecidableEq Attr] in
-/-- A row agrees with itself. -/
-@[refl] theorem Compatible.refl (r : Row D S) : Compatible r r := fun _ _ _ => rfl
 
 /-- Combine two rows, choosing the left value on their common attributes. -/
 @[expose] def combine (r : Row D S) (q : Row D T) : Row D (S ∪ T) :=

@@ -78,7 +78,9 @@ tag := "yannakakis"
 %%%
 
 Joining many tables in an arbitrary order can build large intermediate results whose rows
-disappear later. When the query has a join tree, semijoins remove every such row first.
+disappear later. This motivates the algorithm: when the query has a join tree, semijoins first
+remove every input row that contributes to no result. The theorems below concern the rows of the
+input tables, not the sizes of intermediate joins.
 
 A {name}`Cslib.Database.JoinTree` is built from single schemas by attaching child subtrees to the
 root. Each attachment asks for a proof that attributes shared by the two parts lie in both
@@ -102,8 +104,8 @@ example : pair.reduce tables = ({leftRow 10 20}, {rightRow 20 30}) := by
 children by their parents from the root down. Here it removes the unmatched row on each side.
 {name}`Cslib.Database.JoinTree.mem_evaluate_reduce` states that joining the reduced tables returns
 exactly the rows whose restriction to every node lies in that node's input table.
-{name}`Cslib.Database.JoinTree.exists_mem_evaluate_of_mem_table_reduce` states that every row left
-after the two passes extends to a result.
+{name}`Cslib.Database.JoinTree.table_reduce` states that the table left at each node after the two
+passes is exactly the projection of the full result.
 
 # Source and Scope
 %%%
@@ -111,5 +113,6 @@ tag := "relational-source"
 %%%
 
 The algorithm is due to Yannakakis, *Algorithms for Acyclic Database Schemes* (VLDB 1981). The
-development covers full queries, in which every attribute is part of the output, and takes the
+statements are this library's own formulation; the paper's text was not consulted. The development
+covers full queries, in which every attribute is part of the output, and takes the
 join tree as input. It proves correctness only: there is no running-time bound.

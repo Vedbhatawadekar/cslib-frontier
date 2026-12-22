@@ -36,6 +36,7 @@ Graph-theoretic lemmas on `SimpleGraph.IsTree` and `SimpleGraph.TreeDecompositio
 ## Main results
 
 * `Cslib.ForMathlib.SimpleGraph.exists_subtree_centroid`
+* `Cslib.ForMathlib.SimpleGraph.mem_of_induce_walk_crosses_treeSide`
 * `Cslib.ForMathlib.SimpleGraph.mem_bag_of_mem_treeSide_and_notMem`
 
 ## References
@@ -97,7 +98,7 @@ theorem disjoint_subtreeSide (hT : T.IsTree) {S : Finset ι} {c u u' : ι} (hu :
 
 /-- Any walk in `T.induce S` crossing from `hT.treeSide u c` to its complement witnesses
 `u, c ∈ S`. -/
-private theorem mem_of_induce_walk_crosses_treeSide (hT : T.IsTree) {S : Set ι} {u c : ι}
+theorem mem_of_induce_walk_crosses_treeSide (hT : T.IsTree) {S : Set ι} {u c : ι}
     (huc : T.Adj u c) {a b : S} (p : (T.induce S).Walk a b)
     (ha : a.val ∈ hT.treeSide u c) (hb : b.val ∉ hT.treeSide u c) :
     u ∈ S ∧ c ∈ S := by

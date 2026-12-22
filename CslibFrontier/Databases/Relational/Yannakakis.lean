@@ -21,11 +21,16 @@ Given a join tree and one finite table for each of its nodes, the algorithm
 
 A row over all attributes is an answer to the query when its restriction to each node's bag lies in
 that node's table. The algorithm returns exactly the answers, and after the two passes no table has
-a dangling row: each remaining row is the restriction of an answer. The second statement needs
-running intersection; the first does not.
+a dangling row: the table at each node is the projection of the set of answers. The second
+statement needs running intersection; the first does not.
 
 The join tree is an input. `JoinTree.exists_iso_of_isTree` shows that every finite join tree in the
-graph-theoretic sense can be supplied. Nothing is claimed about running time.
+graph-theoretic sense can be supplied. Nothing is claimed about running time or about the size of
+the intermediate joins.
+
+The algorithm is due to Yannakakis [Yannakakis1981]. The definitions and theorems here are this
+library's own formulation of it. The text of the paper was not consulted, so no statement below is
+presented as a particular theorem of the paper.
 
 ## Main definitions
 
@@ -38,7 +43,8 @@ graph-theoretic sense can be supplied. Nothing is claimed about running time.
 
 * `JoinTree.evaluate_reduce`: the semijoin passes preserve the full join.
 * `JoinTree.mem_evaluate_reduce`: the algorithm returns exactly the answers to the query.
-* `JoinTree.exists_mem_evaluate_of_mem_table_reduce`: the semijoin passes are a full reducer.
+* `JoinTree.table_reduce`: the semijoin passes are a full reducer: each reduced table is the
+  projection of the full join.
 
 ## References
 
@@ -185,8 +191,8 @@ theorem evaluate_reduce (p : JoinTree R S) (d : p.Tables D) :
   exact (p.mem_evaluate_topDown _ (Finset.Subset.refl _) t).trans
     (and_iff_left_of_imp (p.root_mem_of_mem_evaluate _))
 
-/-- **Correctness of Yannakakis' algorithm.** Joining the reduced tables along the tree returns
-exactly the rows whose restriction to every bag lies in the input table at that node. -/
+/-- **Correctness of the algorithm.** Joining the reduced tables along the tree returns exactly
+the rows whose restriction to every bag lies in the input table at that node. -/
 theorem mem_evaluate_reduce (p : JoinTree R S) (d : p.Tables D) (t : Row D S) :
     t ∈ p.evaluate (p.reduce d) ↔
       ∀ x, Finset.restrict₂ (p.bag_subset x) t ∈ p.table d x := by
@@ -298,13 +304,24 @@ private theorem PairwiseConsistent.exists_mem_evaluate {p : JoinTree R S} {d : p
         obtain ⟨t, ht, rfl⟩ := right v hv
         exact ⟨t, ht, rfl⟩
 
-/-- **The two semijoin passes are a full reducer.** Every row left in the table at any node is the
-restriction of a row of the full join of the input. -/
+/-- Every row left in the table at any node is the restriction of a row of the full join of the
+input. -/
 theorem exists_mem_evaluate_of_mem_table_reduce (p : JoinTree R S) (d : p.Tables D) (x : p.Node)
     {r : Row D (p.bag x)} (hr : r ∈ p.table (p.reduce d) x) :
     ∃ t ∈ p.evaluate d, Finset.restrict₂ (p.bag_subset x) t = r := by
   rw [← evaluate_reduce]
   exact ((p.upwardConsistent_bottomUp d).topDown (Finset.Subset.refl _)).exists_mem_evaluate.2
     x r hr
+
+/-- **The two semijoin passes are a full reducer.** The reduced table at each node is the
+projection of the full join of the input to that node's bag. -/
+theorem table_reduce (p : JoinTree R S) (d : p.Tables D) (x : p.Node) :
+    p.table (p.reduce d) x = project (p.bag_subset x) (p.evaluate d) := by
+  ext r
+  rw [mem_project]
+  refine ⟨p.exists_mem_evaluate_of_mem_table_reduce d x, ?_⟩
+  rintro ⟨t, ht, rfl⟩
+  rw [← p.evaluate_reduce] at ht
+  exact (p.mem_evaluate _ _).mp ht x
 
 end Cslib.Database.JoinTree
