@@ -4,7 +4,9 @@
 
 ## Already in the library
 
-- No functional-dependency, normal-form or chase development was found
+- Functional dependencies and Armstrong's axioms (M1):
+  [Dependency/Functional.lean](../../CslibFrontier/Databases/Dependency/Functional.lean)
+- No normal-form or chase development was found
 
 ## Milestones
 
