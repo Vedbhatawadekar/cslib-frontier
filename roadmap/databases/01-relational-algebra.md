@@ -24,7 +24,8 @@ New theorems and algorithms for this topic are added as new rows.
 
 ## Easy to get wrong
 
-- `S ∪ T` and `T ∪ S` are equal but not the same type; state laws through membership, not casts.
+- `S ∪ T` and `T ∪ S` are equal but not the same type. Relate their tables by `project` along the
+  equality, which only reindexes columns (as `join_comm` does), or through membership; never cast.
 - Tables keep one type per column.
 
 ## Sources to check
