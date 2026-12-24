@@ -6,6 +6,9 @@
 
 - Functional dependencies and Armstrong's axioms (M1):
   [Dependency/Functional.lean](../../CslibFrontier/Databases/Dependency/Functional.lean)
+- Attribute closure, which decides derivability and, over columns with at least two values,
+  implication (M2):
+  [Dependency/AttributeClosure.lean](../../CslibFrontier/Databases/Dependency/AttributeClosure.lean)
 - No normal-form or chase development was found
 
 ## Milestones
@@ -27,13 +30,11 @@ New theorems and algorithms for this topic are added as new rows.
 
 ## Lemmas to share
 
-Both are private in
-[Dependency/Functional.lean](../../CslibFrontier/Databases/Dependency/Functional.lean) today.
-
-- M2: make the union rule `derivable_of_forall_singleton` public.
-- M3: factor the two-row table out of `derivable_of_implies` into a public lemma instead of copying
-  it. The "only if" half needs one table that violates both `S ∩ T → S` and `S ∩ T → T`, and
-  `implies_iff_derivable` gives a counterexample for one dependency at a time.
+- M3: factor the two-row table out of the private `derivable_of_implies` in
+  [Dependency/Functional.lean](../../CslibFrontier/Databases/Dependency/Functional.lean) into a
+  public lemma instead of copying it. The "only if" half needs one table that violates both
+  `S ∩ T → S` and `S ∩ T → T`, and `implies_iff_derivable` gives a counterexample for one
+  dependency at a time.
 
 ## Easy to get wrong
 
