@@ -22,6 +22,14 @@ Each milestone is one small pull request with a theorem a reader can recognise.
 
 New theorems and algorithms for this topic are added as new rows.
 
+## Before M2 goes to the main project
+
+- Add one lemma per side that moves a reindexing out of a `join` argument. After `join_comm` or
+  `join_assoc` this now takes a detour through `project_join`, and project policy fixes such friction
+  in the same pull request.
+- M2 then needs a whole review by a reviewer who did not review M1.
+- M3 waits until M1 has merged: the project allows two unmerged pull requests.
+
 ## Easy to get wrong
 
 - `S ∪ T` and `T ∪ S` are equal but not the same type. Relate their tables by `project` along the
