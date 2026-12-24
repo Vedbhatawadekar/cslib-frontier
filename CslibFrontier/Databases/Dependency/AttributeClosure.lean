@@ -35,8 +35,8 @@ is presented as a particular numbered theorem of it.
 
 ## Main results
 
-* `FunctionalDependency.implies_iff_subset_attributeClosure`: the closure contains exactly the
-  implied attributes.
+* `FunctionalDependency.implies_iff_subset_attributeClosure`: over columns with at least two values,
+  the closure contains exactly the implied attributes.
 * `FunctionalDependency.subset_attributeClosure_iff_derivable`: the closure and Armstrong's axioms
   agree over every attribute type.
 
@@ -169,14 +169,14 @@ private example :
       {0, 1, 2} := by
   decide
 
--- Nothing fires from `kind`, and a dependency with an empty left side fires from the empty set.
+-- An empty left side fires from `item` and from the empty set. No dependencies add nothing.
 private example :
     let Γ : Finset (FunctionalDependency ℕ) := {⟨{0}, {1}⟩, ⟨∅, {2}⟩}
     attributeClosure Γ {1} = {1, 2} ∧ attributeClosure Γ ∅ = {2} ∧
       attributeClosure (∅ : Finset (FunctionalDependency ℕ)) {0} = {0} := by
   decide
 
--- Derivability is decided: transitivity holds and its converse does not.
+-- Derivability is decided: `person → kind` follows by transitivity and `kind → person` does not.
 private example :
     let Γ : Finset (FunctionalDependency ℕ) := {⟨{0}, {1}⟩, ⟨{1}, {2}⟩}
     Derivable (Γ : Set (FunctionalDependency ℕ)) ⟨{0}, {2}⟩ ∧
