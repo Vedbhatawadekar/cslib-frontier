@@ -41,6 +41,7 @@ statement is presented as a particular numbered theorem of theirs.
 * `FunctionalDependency.Derivable.implies`: Armstrong's axioms are sound.
 * `FunctionalDependency.implies_iff_derivable`: Armstrong's axioms are sound and complete over
   columns with at least two values.
+* `FunctionalDependency.derivable_of_forall_singleton`: the union rule.
 
 ## References
 
@@ -61,6 +62,7 @@ structure FunctionalDependency (ι : Type*) where
   lhs : Finset ι
   /-- The attributes on which such rows then agree. -/
   rhs : Finset ι
+  deriving @[expose] DecidableEq
 
 namespace FunctionalDependency
 
@@ -94,7 +96,7 @@ inductive Derivable {ι : Type*} [DecidableEq ι] (Γ : Set (FunctionalDependenc
       Derivable Γ ⟨X, Z⟩
 
 /-- The union rule: attributes derived from `X` one at a time are derived from `X` together. -/
-private theorem derivable_of_forall_singleton {ι : Type*} [DecidableEq ι]
+theorem derivable_of_forall_singleton {ι : Type*} [DecidableEq ι]
     {Γ : Set (FunctionalDependency ι)} {X Y : Finset ι} (h : ∀ a ∈ Y, Derivable Γ ⟨X, {a}⟩) :
     Derivable Γ ⟨X, Y⟩ := by
   induction Y using Finset.induction with
