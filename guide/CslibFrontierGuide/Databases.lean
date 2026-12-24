@@ -72,6 +72,29 @@ but a matching right row must still exist. The
 [complete test client](https://github.com/cslib-community/cslib-frontier/blob/main/CslibFrontierTests/Databases/Relational.lean)
 also checks these cases, nullary schemas, and heterogeneous column types.
 
+# Rewriting Queries
+%%%
+tag := "relational-rewriting"
+%%%
+
+Selection, union and difference need no new definitions: a table is a finite set, so they are
+`Finset.filter`, union and set difference. What is specific to tables is how they interact with
+the join. {name}`Cslib.Database.union_join` and {name}`Cslib.Database.join_union` split a join
+over a union, and {name}`Cslib.Database.sdiff_join` and {name}`Cslib.Database.join_sdiff` do the
+same for a difference. {name}`Cslib.Database.filter_join_left` and
+{name}`Cslib.Database.filter_join_right` move a condition on the columns of one input below the
+join: this is the rewrite behind filtering a table before joining it.
+
+```lean
+example (Q : Table (fun _ : Nat => Nat) rightSchema) :
+    (join leftTable Q).filter (fun t => t ⟨0, by decide⟩ = 10) =
+      join (leftTable.filter fun r => r ⟨0, by decide⟩ = 10) Q :=
+  filter_join_left leftTable Q fun r => r ⟨0, by decide⟩ = 10
+```
+
+Projection distributes over union but not over difference: two different rows can agree on the
+columns that are kept.
+
 # Join Trees and Yannakakis' Algorithm
 %%%
 tag := "yannakakis"

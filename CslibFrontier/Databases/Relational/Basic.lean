@@ -23,6 +23,11 @@ reduction preserves the natural join.
 
 The operations use set semantics: duplicate rows carry no multiplicity.
 
+Selection is `Finset.filter`, and union and difference are `∪` and `\`. Several of their laws are
+Mathlib's and apply to tables as they stand: `Finset.filter_union` (selection distributes over
+union), `Finset.filter_image` (selection commutes with projection) and `Finset.image_union`
+(projection distributes over union). Projection does not distribute over difference.
+
 ## Main definitions
 
 * `Row` and `Table`: typed rows and finite tables.
@@ -34,6 +39,10 @@ The operations use set semantics: duplicate rows carry no multiplicity.
 * `mem_join`: restriction-based semantics of natural join.
 * `semijoin_eq_project_join`: semijoin is the projection of the natural join to the left schema.
 * `join_semijoin_left`, `join_semijoin_right`: semijoin reduction preserves natural join.
+* `union_join`, `join_union`, `sdiff_join`, `join_sdiff`: natural join distributes over union
+  and difference in each argument.
+* `filter_join_left`, `filter_join_right`: a selection on the columns of one argument of a join
+  can be applied to that argument first.
 -/
 
 public section
@@ -187,5 +196,60 @@ theorem semijoin_eq_project_join (R : Table D S) (Q : Table D T) :
       restrict_combine_left r q⟩
   · rintro ⟨t, ⟨hr, hq⟩, rfl⟩
     exact ⟨hr, _, hq, compatible_restrict Finset.subset_union_left Finset.subset_union_right t⟩
+
+/-! ### Union, difference, selection and monotonicity -/
+
+/-- Natural join distributes over a union of left tables. -/
+theorem union_join (R R' : Table D S) (Q : Table D T) :
+    join (R ∪ R') Q = join R Q ∪ join R' Q := by
+  ext t
+  simp only [mem_join, Finset.mem_union, or_and_right]
+
+/-- Natural join distributes over a union of right tables. -/
+theorem join_union (R : Table D S) (Q Q' : Table D T) :
+    join R (Q ∪ Q') = join R Q ∪ join R Q' := by
+  ext t
+  simp only [mem_join, Finset.mem_union, and_or_left]
+
+/-- Natural join distributes over a difference of left tables. -/
+theorem sdiff_join (R R' : Table D S) (Q : Table D T) :
+    join (R \ R') Q = join R Q \ join R' Q := by
+  ext t
+  simp only [mem_join, Finset.mem_sdiff]
+  grind
+
+/-- Natural join distributes over a difference of right tables. -/
+theorem join_sdiff (R : Table D S) (Q Q' : Table D T) :
+    join R (Q \ Q') = join R Q \ join R Q' := by
+  ext t
+  simp only [mem_join, Finset.mem_sdiff]
+  grind
+
+/-- A selection on the columns of the left table can be applied before joining. -/
+theorem filter_join_left (R : Table D S) (Q : Table D T) (p : Row D S → Prop) [DecidablePred p] :
+    (join R Q).filter (fun t => p (Finset.restrict₂ Finset.subset_union_left t)) =
+      join (R.filter p) Q := by
+  ext t
+  simp only [Finset.mem_filter, mem_join]
+  exact and_right_comm
+
+/-- A selection on the columns of the right table can be applied before joining. -/
+theorem filter_join_right (R : Table D S) (Q : Table D T) (p : Row D T → Prop) [DecidablePred p] :
+    (join R Q).filter (fun t => p (Finset.restrict₂ Finset.subset_union_right t)) =
+      join R (Q.filter p) := by
+  ext t
+  simp only [Finset.mem_filter, mem_join]
+  exact and_assoc
+
+/-- Natural join is monotone in both tables. -/
+@[gcongr] theorem join_subset_join {R R' : Table D S} {Q Q' : Table D T} (hR : R ⊆ R')
+    (hQ : Q ⊆ Q') : join R Q ⊆ join R' Q' := fun _ ht =>
+  mem_join.mpr ⟨hR (mem_join.mp ht).1, hQ (mem_join.mp ht).2⟩
+
+omit [DecidableEq Attr] in
+/-- Projection is monotone. -/
+@[gcongr] theorem project_subset_project (h : S ⊆ T) {R R' : Table D T} (hR : R ⊆ R') :
+    project h R ⊆ project h R' :=
+  Finset.image_subset_image hR
 
 end Cslib.Database

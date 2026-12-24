@@ -11,7 +11,7 @@ Declarations are in `Cslib.Database`.
 
 | Sub-area | Module | Key APIs / Headline Results |
 |---|---|---|
-| Finite relations | [Relational/Basic.lean](Relational/Basic.lean) | `Row`, `Table`, `Compatible`, `project`, `join`, `semijoin`; `mem_join`, `semijoin_eq_project_join`, `join_semijoin_left` |
+| Finite relations | [Relational/Basic.lean](Relational/Basic.lean) | `Row`, `Table`, `Compatible`, `project`, `join`, `semijoin`; `mem_join`, `semijoin_eq_project_join`, `join_semijoin_left`, `union_join`, `join_sdiff`, `filter_join_left` |
 | Join trees | [Relational/JoinTree.lean](Relational/JoinTree.lean) | `JoinTree`, `JoinTree.bag`, `JoinTree.graph`; `JoinTree.preconnected_bag` (running intersection), `JoinTree.exists_iso_of_isTree` |
 | Yannakakis' algorithm | [Relational/Yannakakis.lean](Relational/Yannakakis.lean) | `JoinTree.Tables`, `JoinTree.reduce`, `JoinTree.evaluate`; `JoinTree.mem_evaluate_reduce` (exactly the answers), `JoinTree.table_reduce` (full reducer) |
 
@@ -24,6 +24,13 @@ Declarations are in `Cslib.Database`.
   finite, but the value types need not be.
 - **Reason by membership:** use `mem_project`, `mem_join`, `mem_semijoin` and `mem_evaluate` instead
   of unfolding the operations.
+- **No table names for selection, union or difference:** use `Finset.filter`, `∪` and `\`.
+  `Finset.filter_union`, `Finset.filter_image` and `Finset.image_union` apply to tables as they
+  stand; `exact` the last two, because `rw` does not see through `project`.
+- **Rewriting:** `join` distributes over `∪` and `\` on either side (`union_join`, `join_union`,
+  `sdiff_join`, `join_sdiff`); selection moves below it (`filter_join_left`, `filter_join_right`;
+  `exact` them when the condition reads `t` directly instead of `Finset.restrict₂ _ t`).
+  `gcongr` handles `join` and `project`; for `semijoin`, first rewrite `semijoin_eq_project_join`.
 - **`JoinTree` is separate from tree decompositions:** the module docstring of
   [JoinTree.lean](Relational/JoinTree.lean) explains why. `exists_iso_of_isTree` turns any finite
   tree with running intersection into a `JoinTree`.

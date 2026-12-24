@@ -48,6 +48,16 @@ example : semijoin leftTable (∅ : Table (fun _ : Nat => Nat) rightSchema) = �
 example : join leftTable ({rightRow 42 30} : Table (fun _ : Nat => Nat) rightSchema) =
     ∅ := by decide
 
+-- Projection distributes over union: Mathlib's image lemma applies to `project` as it stands.
+example {S T : Finset Nat} (h : S ⊆ T) (R R' : Table (fun _ : Nat => Nat) T) :
+    project h (R ∪ R') = project h R ∪ project h R' :=
+  Finset.image_union R R'
+
+-- It does not distribute over difference: two different rows can agree on the kept column.
+example :
+    project (S := {0}) (T := leftSchema) (by decide) ({leftRow 10 7} \ {leftRow 10 9}) ≠
+      project (by decide) {leftRow 10 7} \ project (by decide) {leftRow 10 9} := by decide
+
 -- A nullary row exists even when every attribute's value type is empty.
 def nullaryRow : Row (fun _ : Nat => Empty) ∅ :=
   fun i => False.elim (Finset.notMem_empty i.val i.property)
