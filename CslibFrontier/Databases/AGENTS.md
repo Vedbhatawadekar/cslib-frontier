@@ -14,6 +14,7 @@ Declarations are in `Cslib.Database`.
 | Finite relations | [Relational/Basic.lean](Relational/Basic.lean) | `Row`, `Table`, `Compatible`, `project`, `join`, `semijoin`; `mem_join`, `semijoin_eq_project_join`, `join_semijoin_left` |
 | Join trees | [Relational/JoinTree.lean](Relational/JoinTree.lean) | `JoinTree`, `JoinTree.bag`, `JoinTree.graph`; `JoinTree.preconnected_bag` (running intersection), `JoinTree.exists_iso_of_isTree` |
 | Yannakakis' algorithm | [Relational/Yannakakis.lean](Relational/Yannakakis.lean) | `JoinTree.Tables`, `JoinTree.reduce`, `JoinTree.evaluate`; `JoinTree.mem_evaluate_reduce` (exactly the answers), `JoinTree.table_reduce` (full reducer) |
+| Functional dependencies | [Dependency/Functional.lean](Dependency/Functional.lean) | `FunctionalDependency`, `HoldsIn`, `Implies`, `Derivable`; `implies_iff_derivable` (Armstrong's axioms are sound and complete) |
 
 ## Conventions & Scope
 
@@ -22,6 +23,9 @@ Declarations are in `Cslib.Database`.
   [Languages/SQL/](../Languages/SQL/Query.lean); no theorem connects the two yet.
 - **Schemas are in the types:** a `Row D S` gives each attribute `a ∈ S` a value in `D a`. Tables are
   finite, but the value types need not be.
+- **Dependencies are typed by their schema:** a `FunctionalDependency S` picks its attributes from
+  `S`. `Implies` ranges over finite tables. Soundness holds for any column types; completeness needs
+  `[∀ a : S, Nontrivial (D a)]`.
 - **Reason by membership:** use `mem_project`, `mem_join`, `mem_semijoin` and `mem_evaluate` instead
   of unfolding the operations.
 - **`JoinTree` is separate from tree decompositions:** the module docstring of
@@ -30,6 +34,8 @@ Declarations are in `Cslib.Database`.
 - **What is proved:** correctness for full conjunctive queries, where every attribute is in the
   output, with the join tree given as input. Finding a join tree, projecting the answers, running
   time and the sizes of intermediate joins are not covered; do not cite these results for them.
+  For dependencies there is no attribute-closure algorithm, key, normal form, lossless-join or
+  chase result yet.
 
 ## Golden-Path Exemplars
 
