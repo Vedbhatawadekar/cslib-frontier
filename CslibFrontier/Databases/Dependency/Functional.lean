@@ -68,8 +68,8 @@ namespace FunctionalDependency
 @[expose] def HoldsIn (f : FunctionalDependency S) (R : Table D S) : Prop :=
   ∀ r ∈ R, ∀ q ∈ R, (∀ a ∈ f.lhs, r a = q a) → ∀ a ∈ f.rhs, r a = q a
 
-instance decidableHoldsIn [∀ a, DecidableEq (D a)] (f : FunctionalDependency S) (R : Table D S) :
-    Decidable (f.HoldsIn R) :=
+instance decidableHoldsIn [∀ a : S, DecidableEq (D a)] (f : FunctionalDependency S)
+    (R : Table D S) : Decidable (f.HoldsIn R) :=
   inferInstanceAs (Decidable
     (∀ r ∈ R, ∀ q ∈ R, (∀ a ∈ f.lhs, r a = q a) → ∀ a ∈ f.rhs, r a = q a))
 
