@@ -24,9 +24,10 @@ reduction preserves the natural join.
 The operations use set semantics: duplicate rows carry no multiplicity.
 
 Selection is `Finset.filter`, and union and difference are `∪` and `\`. Several of their laws are
-Mathlib's and apply to tables as they stand: `Finset.filter_union` (selection distributes over
-union), `Finset.filter_image` (selection commutes with projection) and `Finset.image_union`
-(projection distributes over union). Projection does not distribute over difference.
+Mathlib's, so they have no copy here: `Finset.filter_union` (selection distributes over union),
+`Finset.filter_image` (selection commutes with projection) and `Finset.image_union` (projection
+distributes over union). Use the last two with `exact`, not `rw`, which does not see through
+`project`. Projection does not distribute over difference.
 
 ## Main definitions
 
