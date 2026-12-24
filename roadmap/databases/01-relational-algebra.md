@@ -14,7 +14,7 @@ Each milestone is one small pull request with a theorem a reader can recognise.
 
 | Milestone | Result | Needs |
 |---|---|---|
-| M1 | Selection, union and difference, and how selection distributes over join, union and difference | nothing new |
+| M1 | Join distributes over union and difference, selection pushes below join, and join and projection are monotone; the other selection laws are plain `Finset` facts | nothing new |
 | M2 | Join laws (commutative, associative, unit) and pushing projection through join | M1 |
 | M3 | Renaming, database instances and the active domain | M1 |
 | M4 | Relational algebra expressions, their evaluation, and that answers stay in the active domain | M3 |
