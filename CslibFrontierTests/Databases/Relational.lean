@@ -59,6 +59,41 @@ example {S : Finset Nat} (h : S ⊆ leftSchema ∪ rightSchema)
     (hR : R ⊆ R') (hQ : Q ⊆ Q') : project h (join R Q) ⊆ project h (join R' Q') := by
   gcongr
 
+-- Regrouping joins under a projection, the shape of a conjunctive query's answers.
+example {S T V X : Finset Nat} (h : X ⊆ S ∪ T ∪ V) (h' : X ⊆ S ∪ (T ∪ V))
+    (R : Table (fun _ : Nat => Nat) S) (Q : Table (fun _ : Nat => Nat) T)
+    (U : Table (fun _ : Nat => Nat) V) :
+    project h (join (join R Q) U) = project h' (join R (join Q U)) := by
+  rw [join_assoc, project_project]
+
+-- Swapping two tables inside a further join: `project_join` moves the reindexing outside.
+example {S T V : Finset Nat} (R : Table (fun _ : Nat => Nat) S)
+    (Q : Table (fun _ : Nat => Nat) T) (U : Table (fun _ : Nat => Nat) V) :
+    join (join Q R) U =
+      project (Finset.union_subset_union_left (Finset.union_comm T S).subset)
+        (join (join R Q) U) := by
+  rw [join_comm Q R, project_join (Finset.union_comm T S).subset (Finset.Subset.refl V)
+    (Finset.inter_subset_inter_right (Finset.union_comm S T).subset), project_self]
+
+-- Both inputs can be projected before joining, under any projection they still support.
+example {S T A B X : Finset Nat} (hA : A ⊆ S) (hB : B ⊆ T) (h : S ∩ T ⊆ A ∩ B) (hX : X ⊆ A ∪ B)
+    (R : Table (fun _ : Nat => Nat) S) (Q : Table (fun _ : Nat => Nat) T) :
+    project (hX.trans (Finset.union_subset_union hA hB)) (join R Q) =
+      project hX (join (project hA R) (project hB Q)) := by
+  rw [← project_join hA hB h, project_project]
+
+-- Dropping the shared attribute on one side only already invents a row.
+example :
+    project (S := leftSchema ∪ {2}) (T := leftSchema ∪ rightSchema) (by decide)
+        (join {leftRow 10 7} {rightRow 8 30}) ≠
+      join (project (Finset.Subset.refl leftSchema) {leftRow 10 7})
+        (project (S := {2}) (T := rightSchema) (by decide) {rightRow 8 30}) := by decide
+
+-- The one-row table over no attributes is a unit.
+example : join leftTable (Finset.univ : Table (fun _ : Nat => Nat) ∅) =
+    project (by decide) leftTable :=
+  join_unit _ Finset.univ_nonempty
+
 -- A nullary row exists even when every attribute's value type is empty.
 def nullaryRow : Row (fun _ : Nat => Empty) ∅ :=
   fun i => False.elim (Finset.notMem_empty i.val i.property)

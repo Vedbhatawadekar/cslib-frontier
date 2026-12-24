@@ -92,8 +92,22 @@ example (Q : Table (fun _ : Nat => Nat) rightSchema) :
   filter_join_left leftTable Q fun r => r ⟨0, by decide⟩ = 10
 ```
 
-Projection distributes over union but not over difference: two different rows can agree on the
-columns that are kept.
+Join is also commutative and associative, and the table over the empty schema that contains the
+empty row is a unit for it ({name}`Cslib.Database.join_unit`). The schemas `S ∪ T` and `T ∪ S` are
+equal but tables over them have different types, so {name}`Cslib.Database.join_comm` and
+{name}`Cslib.Database.join_assoc` reindex with {name}`Cslib.Database.project` instead of using
+type casts.
+
+```lean
+example (Q : Table (fun _ : Nat => Nat) rightSchema) :
+    join leftTable Q =
+      project (Finset.union_comm _ _).subset (join Q leftTable) :=
+  join_comm leftTable Q
+```
+
+A projection can also move below a join: {name}`Cslib.Database.project_join` projects each input
+first, provided that both keep the attributes they share. Projection distributes over union but
+not over difference: two different rows can agree on the columns that are kept.
 
 # Join Trees and Yannakakis' Algorithm
 %%%

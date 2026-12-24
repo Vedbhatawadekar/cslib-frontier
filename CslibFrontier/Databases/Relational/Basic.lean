@@ -23,6 +23,10 @@ reduction preserves the natural join.
 
 The operations use set semantics: duplicate rows carry no multiplicity.
 
+Natural join is commutative and associative and has a unit. The schemas `S ∪ T` and `T ∪ S` are
+equal but tables over them have different types, so these laws reindex the columns with `project`
+along the equality. `project_project` and `project_self` compose and remove such reindexings.
+
 Selection is `Finset.filter`, and union and difference are `∪` and `\`. Several of their laws are
 Mathlib's, so they have no copy here: `Finset.filter_union` (selection distributes over union),
 `Finset.filter_image` (selection commutes with projection) and `Finset.image_union` (projection
@@ -44,6 +48,9 @@ distributes over union). Use the last two with `exact`, not `rw`, which does not
   and difference in each argument.
 * `filter_join_left`, `filter_join_right`: a selection on the columns of one argument of a join
   can be applied to that argument first.
+* `join_comm`, `join_assoc`: natural join is commutative and associative.
+* `join_unit`, `unit_join`: a nonempty table over the empty schema is a unit for natural join.
+* `project_join`: a join can be projected input by input, if the shared attributes are kept.
 -/
 
 public section
@@ -115,6 +122,17 @@ omit [DecidableEq Attr] in
 /-- A projected row is the restriction of an input row. -/
 @[simp] theorem mem_project {h : S ⊆ T} {R : Table D T} {r : Row D S} :
     r ∈ project h R ↔ ∃ t ∈ R, Finset.restrict₂ h t = r := Finset.mem_image
+
+omit [DecidableEq Attr] in
+/-- Projecting a table onto its whole schema changes nothing. -/
+@[simp] theorem project_self (R : Table D S) : project (Finset.Subset.refl S) R = R :=
+  Finset.image_id
+
+omit [DecidableEq Attr] in
+/-- Successive projections compose. -/
+@[simp] theorem project_project {V : Finset Attr} (h : S ⊆ T) (h' : T ⊆ V) (R : Table D V) :
+    project h (project h' R) = project (h.trans h') R :=
+  Finset.image_image
 
 /-- Natural join enumerates compatible pairs and combines their rows. -/
 @[expose] def join (R : Table D S) (Q : Table D T) : Table D (S ∪ T) :=
@@ -252,5 +270,83 @@ omit [DecidableEq Attr] in
 @[gcongr] theorem project_subset_project (h : S ⊆ T) {R R' : Table D T} (hR : R ⊆ R') :
     project h R ⊆ project h R' :=
   Finset.image_subset_image hR
+
+/-! ### Commutativity, associativity, units and projection
+
+The schemas `S ∪ T` and `T ∪ S` are equal, but tables over them have different types. Projection
+along an inclusion between equal schemas only reindexes the columns, so the laws below use it in
+place of type casts. -/
+
+/-- Joining an empty left table gives the empty table. -/
+@[simp] theorem empty_join (Q : Table D T) : join (∅ : Table D S) Q = ∅ := by
+  ext t
+  simp
+
+/-- Joining an empty right table gives the empty table. -/
+@[simp] theorem join_empty (R : Table D S) : join R (∅ : Table D T) = ∅ := by
+  ext t
+  simp
+
+/-- Natural join is commutative, up to reindexing along `S ∪ T = T ∪ S`. -/
+theorem join_comm (R : Table D S) (Q : Table D T) :
+    join R Q = project (Finset.union_comm S T).subset (join Q R) := by
+  ext t
+  rw [mem_join, mem_project]
+  constructor
+  · rintro ⟨hr, hq⟩
+    exact ⟨Finset.restrict₂ (Finset.union_comm T S).subset t, mem_join.mpr ⟨hq, hr⟩, rfl⟩
+  · rintro ⟨u, hu, rfl⟩
+    exact (mem_join.mp hu).symm
+
+/-- Natural join is associative, up to reindexing along the associativity of schema union. -/
+theorem join_assoc {V : Finset Attr} (R : Table D S) (Q : Table D T) (U : Table D V) :
+    join (join R Q) U = project (Finset.union_assoc S T V).subset (join R (join Q U)) := by
+  ext t
+  rw [mem_project]
+  constructor
+  · intro ht
+    refine ⟨Finset.restrict₂ (Finset.union_assoc S T V).symm.subset t, ?_, rfl⟩
+    simp only [mem_join] at ht ⊢
+    exact ⟨ht.1.1, ht.1.2, ht.2⟩
+  · rintro ⟨u, hu, rfl⟩
+    simp only [mem_join] at hu ⊢
+    exact ⟨⟨hu.1, hu.2.1⟩, hu.2.2⟩
+
+/-- A nonempty table over the empty schema is a unit for natural join on the right. -/
+theorem join_unit (R : Table D S) {E : Table D ∅} (hE : E.Nonempty) :
+    join R E = project (Finset.union_empty S).subset R := by
+  obtain ⟨e, he⟩ := hE
+  ext t
+  rw [mem_join, mem_project]
+  constructor
+  · rintro ⟨hr, _⟩
+    exact ⟨_, hr, rfl⟩
+  · rintro ⟨r, hr, rfl⟩
+    exact ⟨hr, by rwa [Subsingleton.elim (Finset.restrict₂ _ _) e]⟩
+
+/-- A nonempty table over the empty schema is a unit for natural join on the left. -/
+theorem unit_join (R : Table D S) {E : Table D ∅} (hE : E.Nonempty) :
+    join E R = project (Finset.empty_union S).subset R := by
+  rw [join_comm, join_unit R hE, project_project]
+
+/-- Projecting a join onto `A ∪ B` is joining the projections onto `A` and `B`, provided that `A`
+and `B` both keep every shared attribute. -/
+theorem project_join {A B : Finset Attr} (hA : A ⊆ S) (hB : B ⊆ T) (h : S ∩ T ⊆ A ∩ B)
+    (R : Table D S) (Q : Table D T) :
+    project (Finset.union_subset_union hA hB) (join R Q) = join (project hA R) (project hB Q) := by
+  ext t
+  simp only [mem_project, mem_join]
+  constructor
+  · rintro ⟨u, ⟨hr, hq⟩, rfl⟩
+    exact ⟨⟨_, hr, rfl⟩, _, hq, rfl⟩
+  · rintro ⟨⟨r, hr, hrt⟩, q, hq, hqt⟩
+    have hc : Compatible r q := fun a ha hb => by
+      obtain ⟨haA, haB⟩ := Finset.mem_inter.mp (h (Finset.mem_inter.mpr ⟨ha, hb⟩))
+      exact (congrFun hrt ⟨a, haA⟩).trans (congrFun hqt ⟨a, haB⟩).symm
+    refine ⟨combine r q, ⟨by rwa [restrict_combine_left], by rwa [restrict_combine_right hc]⟩, ?_⟩
+    funext ⟨a, ha⟩
+    rcases Finset.mem_union.mp ha with haA | haB
+    · exact (congrFun (restrict_combine_left r q) ⟨a, hA haA⟩).trans (congrFun hrt ⟨a, haA⟩)
+    · exact (congrFun (restrict_combine_right hc) ⟨a, hB haB⟩).trans (congrFun hqt ⟨a, haB⟩)
 
 end Cslib.Database
