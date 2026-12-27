@@ -10,7 +10,7 @@ Each topic has one long-lived draft pull request on this fork, its workspace. Ea
 
 Topic pull request: [#1](https://github.com/Vedbhatawadekar/cslib-frontier/pull/1) (branch `db/01-relational-algebra`, [plan](https://github.com/Vedbhatawadekar/cslib-frontier/blob/db/01-relational-algebra/roadmap/databases/01-relational-algebra.md))
 
-M1 and M2 are on the topic branch, approved by agent reviewers and not by a person. Neither has gone to the main project yet. M3 waits until M1 has merged there.
+M1 and M2 are on the topic branch and are waiting for independent review. Neither has gone to the main project. M3 waits until M1 has merged there.
 
 - [ ] **M1** Join distributes over union and difference, selection pushes below join, and join and projection are monotone; the other selection laws are plain `Finset` facts
 - [ ] **M2** Join laws (commutative, associative, unit) and pushing projection through join (needs M1)
@@ -80,7 +80,7 @@ Topic pull request: [#5](https://github.com/Vedbhatawadekar/cslib-frontier/pull/
 
 Topic pull request: [#6](https://github.com/Vedbhatawadekar/cslib-frontier/pull/6) (branch `db/06-dependencies-chase`, [plan](https://github.com/Vedbhatawadekar/cslib-frontier/blob/db/06-dependencies-chase/roadmap/databases/06-dependencies-chase.md))
 
-M1 and M2 are on the topic branch, approved by agent reviewers and not by a person. Neither has gone to the main project yet. M3 waits until M1 has merged there.
+M1 and M2 are on the topic branch and are waiting for independent review. Neither has gone to the main project. M3 waits until M1 has merged there.
 
 - [ ] **M1** Functional dependencies, and **Armstrong's axioms** are sound and complete
 - [ ] **M2** The attribute-closure algorithm computes every derivable attribute, which is every implied one when each column can take at least two values (needs M1)
@@ -141,7 +141,7 @@ Topic pull request: [#10](https://github.com/Vedbhatawadekar/cslib-frontier/pull
 
 ## How work lands
 
-- One formalizer and one independent reviewer per topic.
+- A formalizer agent and a checking agent per topic. The checking agent comments but never approves; a milestone counts as reviewed only after an independent review.
 - The main project allows two unmerged pull requests per contributor, so few topics are worked at once.
 - Reuse what Mathlib, CSLib and this library already have before defining anything.
 - State what was proved, what was assumed and which sources are unchecked.
