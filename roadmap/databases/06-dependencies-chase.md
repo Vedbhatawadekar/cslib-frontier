@@ -30,8 +30,8 @@ New theorems and algorithms for this topic are added as new rows.
 
 ## Before M2 goes to the main project
 
-- M2 needs a whole review by a reviewer who did not review M1. It also covers the later change to
-  the area guide.
+- M1 and M2 each still need an independent review. The agent notes on the pull request do not count. M2's review also covers the later
+  change to the area guide.
 - M3 waits until M1 has merged: the project allows two unmerged pull requests.
 
 ## Lemmas to share
