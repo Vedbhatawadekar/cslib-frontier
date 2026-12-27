@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Ved Bhatawadekar
 -/
 import VersoManual
+import CslibFrontier.Databases.Dependency.Functional
 import CslibFrontier.Databases.Relational.Yannakakis
 
 open Verso.Genre Manual
@@ -114,12 +115,24 @@ exactly the rows whose restriction to every node lies in that node's input table
 {name}`Cslib.Database.JoinTree.table_reduce` states that the table left at each node after the two
 passes is exactly the projection of the full result.
 
+# Functional Dependencies
+%%%
+tag := "functional-dependencies"
+%%%
+
+A functional dependency `X → Y` says that two rows which agree on the columns in `X` also agree on the columns in `Y`.
+{name}`Cslib.Database.FunctionalDependency.Implies` says that every finite table satisfying a set of dependencies also satisfies another one.
+{name}`Cslib.Database.FunctionalDependency.Derivable` says that Armstrong's axioms of reflexivity, augmentation and transitivity derive it from that set.
+{name}`Cslib.Database.FunctionalDependency.implies_iff_derivable` states that the two agree when every column has at least two values.
+Soundness, {name}`Cslib.Database.FunctionalDependency.Derivable.implies`, needs no such assumption.
+These statements are this library's own formulation; neither Armstrong's 1974 paper nor Abiteboul, Hull and Vianu's *Foundations of Databases* was consulted.
+
 # Source and Scope
 %%%
 tag := "relational-source"
 %%%
 
 The algorithm is due to Yannakakis, *Algorithms for Acyclic Database Schemes* (VLDB 1981). The
-statements are this library's own formulation; the paper's text was not consulted. The development
+statements are this library's own formulation; the paper's text was not consulted. The join development
 covers full queries, in which every attribute is part of the output, and takes the
 join tree as input. It proves correctness only: there is no running-time bound.

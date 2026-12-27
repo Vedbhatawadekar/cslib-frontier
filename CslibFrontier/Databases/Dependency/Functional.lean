@@ -41,7 +41,7 @@ statement is presented as a particular numbered theorem of theirs.
 * `FunctionalDependency.Derivable.implies`: Armstrong's axioms are sound.
 * `FunctionalDependency.implies_iff_derivable`: Armstrong's axioms are sound and complete over
   columns with at least two values.
-* `FunctionalDependency.derivable_of_forall_singleton`: the union rule.
+* `FunctionalDependency.Derivable.of_forall_singleton`: the union rule.
 
 ## References
 
@@ -97,7 +97,7 @@ inductive Derivable {ι : Type*} [DecidableEq ι] (Γ : Set (FunctionalDependenc
       Derivable Γ ⟨X, Z⟩
 
 /-- The union rule: attributes derived from `X` one at a time are derived from `X` together. -/
-theorem derivable_of_forall_singleton {ι : Type*} [DecidableEq ι]
+theorem Derivable.of_forall_singleton {ι : Type*} [DecidableEq ι]
     {Γ : Set (FunctionalDependency ι)} {X Y : Finset ι} (h : ∀ a ∈ Y, Derivable Γ ⟨X, {a}⟩) :
     Derivable Γ ⟨X, Y⟩ := by
   induction Y using Finset.induction with
@@ -136,7 +136,7 @@ private theorem derivable_of_implies [DecidableEq Attr] [∀ a : S, Nontrivial (
   have agree (a : S) : u a = q a ↔ Derivable Γ ⟨f.lhs, {a}⟩ := by
     by_cases ha : Derivable Γ ⟨f.lhs, {a}⟩ <;> simp [q, ha, huv a]
   have closed (X : Finset S) (hX : ∀ a ∈ X, u a = q a) : Derivable Γ ⟨f.lhs, X⟩ :=
-    derivable_of_forall_singleton fun a ha => (agree a).1 (hX a ha)
+    Derivable.of_forall_singleton fun a ha => (agree a).1 (hX a ha)
   -- The table `{u, q}` satisfies every dependency in `Γ`, hence also `f`.
   have model : ∀ g ∈ Γ, g.HoldsIn ({u, q} : Table D S) := by
     intro g hg
