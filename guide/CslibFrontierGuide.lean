@@ -5,15 +5,18 @@ Authors: Samuel Schlesinger
 -/
 import VersoManual
 import CslibFrontierGuide.FirstSteps
+import CslibFrontierGuide.Probability
 import CslibFrontierGuide.NPCompleteness
 import CslibFrontierGuide.ComplexityClasses
 import CslibFrontierGuide.Cryptography
 import CslibFrontierGuide.UniversalComposability
 import CslibFrontierGuide.DifferentialPrivacy
+import CslibFrontierGuide.WordRAM
 import CslibFrontierGuide.Algorithms
 import CslibFrontierGuide.Matching
 import CslibFrontierGuide.Streaming
 import CslibFrontierGuide.BooleanAnalysis
+import CslibFrontierGuide.ErrorCorrectingCodes
 import CslibFrontierGuide.GameTheoryAndLearning
 import CslibFrontierGuide.FirstOrderOperators
 import CslibFrontierGuide.ProofComplexity
@@ -37,7 +40,8 @@ state an ordinary claim, and how to prove one step by step. Every Lean example i
 against the library when the guide is built, so an example that no longer matches the library fails
 the build.
 
-After *First Steps*, the chapters follow four threads:
+After *First Steps*, *Bit Strings and Probability* introduces tools that many chapters use: strings
+of bits, distributions, independent samples and averages. The other chapters follow four threads:
 
 * *Computational complexity and cryptography:* *NP-Completeness* (encodings, polynomial time,
   Cook–Levin, reductions, Schaefer's dichotomy and a full `Clique` proof), *Complexity Beyond NP*
@@ -48,13 +52,16 @@ After *First Steps*, the chapters follow four threads:
   composition, strict-PPT emulation, global setup and auditing UC theorems), and *Differential
   Privacy* (neighboring datasets, randomized response, noisy counts, composition,
   private selection and reconstruction).
-* *Algorithms and data structures:* *Verified Algorithms* (pure executable algorithms, exact `FreeM`
-  query/comparison bounds and machine-certified Word-RAM specifications), *Unweighted Graph
-  Matching*, and *Streaming and Sketching* (the Count-Min sketch).
+* *Algorithms and data structures:* *Word RAM Programs* (writing a small machine program, counting
+  its instructions, proving it correct and polynomial time), *Verified Algorithms* (pure executable
+  algorithms, exact `FreeM` query/comparison bounds and machine-certified Word-RAM specifications),
+  *Unweighted Graph Matching*, and *Streaming and Sketching* (the Count-Min sketch).
 * *Discrete analysis, economics and learning:* *Analysis of Boolean Functions* (Fourier expansion,
-  influences, noise stability, Kalai's proof of Arrow's theorem and Huang's sensitivity theorem)
-  and *Game Theory and Learning* (Nash equilibria, VCG and Myerson mechanisms, selfish routing
-  Price of Anarchy, VC dimension and the Fundamental Theorem of PAC Learning).
+  influences, noise stability, Kalai's proof of Arrow's theorem and Huang's sensitivity theorem),
+  *Error-Correcting Codes* (distance, the Hamming and Singleton bounds, Reed–Solomon codes,
+  Berlekamp–Welch decoding and local decoding of the Hadamard code) and *Game Theory and Learning*
+  (Nash equilibria, VCG and Myerson mechanisms, selfish routing Price of Anarchy, VC dimension and
+  the Fundamental Theorem of PAC Learning).
 * *Logic and programming languages:* *First-Order Logic with Operators* (FO(LFP), FO(TC) and the
   Immerman–Vardi theorem), *Proof Complexity* (the pigeonhole principle in resolution, cutting
   planes and Frege systems, and width), *SQL Query Semantics* (three-valued bag semantics,
@@ -80,6 +87,8 @@ type, docstring and source. Other entry points:
 
 {include 1 CslibFrontierGuide.FirstSteps}
 
+{include 1 CslibFrontierGuide.Probability}
+
 {include 1 CslibFrontierGuide.NPCompleteness}
 
 {include 1 CslibFrontierGuide.ComplexityClasses}
@@ -90,6 +99,8 @@ type, docstring and source. Other entry points:
 
 {include 1 CslibFrontierGuide.DifferentialPrivacy}
 
+{include 1 CslibFrontierGuide.WordRAM}
+
 {include 1 CslibFrontierGuide.Algorithms}
 
 {include 1 CslibFrontierGuide.Matching}
@@ -97,6 +108,8 @@ type, docstring and source. Other entry points:
 {include 1 CslibFrontierGuide.Streaming}
 
 {include 1 CslibFrontierGuide.BooleanAnalysis}
+
+{include 1 CslibFrontierGuide.ErrorCorrectingCodes}
 
 {include 1 CslibFrontierGuide.GameTheoryAndLearning}
 

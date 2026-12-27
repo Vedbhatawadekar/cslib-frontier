@@ -59,6 +59,65 @@ register_result "deterministic-key-equivocation" where
     ciphertext first in the joint law, H(K | C) = H(K) + H(M) − H(C) in bits. C denotes \
     Shannon's E and M denotes Stinson and Paterson's P. No adversary or computational bound."
 
+register_result "hellman-spurious-keys-lower-bound" where
+  title := "Every cipher has at least |K| |L| / |C| − 1 spurious keys on average"
+  topic := "cryptography"
+  sources := [
+    { paper := Hellman1977, theorem := "Theorem 2", locator := "eq. (17), p. 292" }
+  ]
+  theorems := [Cslib.Crypto.Protocols.PerfectSecrecy.EncScheme.le_expectedSpuriousKeyCount]
+  review := .agentReviewed
+  reviewNote := "Agent source check (0 human reviews) by a separate-context Claude Opus 5.5 \
+    agent started from the author's session, on 2026-12-23 UTC, against the 1977 journal text, \
+    Theorem 2, eq. (17), p. 292, and the definitions on pp. 289–290 (agent review, not human \
+    review): PASS."
+  scope := "For a uniform key on a finite K, a uniform message on a nonempty finite set L of \
+    meaningful messages, and deterministic encryption into a finite C that decryption inverts \
+    for every key, the expected number of spurious keys over the ciphertext law is at least \
+    |K| |L| / |C| − 1. Hellman's hypotheses are each meaningful message with probability \
+    2^(−RN) and each key with probability 2^(−H(K)); with |L| = 2^(RN), |K| = 2^H(K), \
+    |C| = 2^(R₀N) and D = R₀ − R the bound is his n̄ₖ ≥ 2^(H(K) − ND) − 1. No adversary or \
+    computational bound."
+
+register_result "hellman-few-spurious-keys" where
+  title := "Every cipher has fewer than m spurious keys with probability at most m |C| / (|K| |L|)"
+  topic := "cryptography"
+  sources := [
+    { paper := Hellman1977, theorem := "Theorem 3", locator := "eq. (22), p. 292" }
+  ]
+  theorems := [
+    Cslib.Crypto.Protocols.PerfectSecrecy.EncScheme.sum_marginal_spuriousKeyCount_lt_le]
+  review := .agentReviewed
+  reviewNote := "Agent source check (0 human reviews) by a separate-context Claude Opus 5.5 \
+    agent started from the author's session, on 2026-12-23 UTC, against the 1977 journal \
+    text, Theorem 3, eq. (22), p. 292, and eq. (5), p. 290 (agent review, \
+    not human review): PASS with notes."
+  scope := "For a uniform key on a finite K, a uniform message on a nonempty finite set L of \
+    meaningful messages, and deterministic encryption into a finite C that decryption inverts \
+    for every key, the ciphertext law puts mass at most m |C| / (|K| |L|) on the cryptograms with \
+    fewer than m spurious keys. With |L| = 2^(RN), |K| = 2^H(K), |C| = 2^(R₀N) and D = R₀ − R \
+    this is Hellman's Pr(n_k ≤ m − 1) ≤ m / 2^(H(K) − ND). No adversary or computational bound."
+
+register_result "hellman-spurious-messages" where
+  title := "A cryptogram has at most as many spurious messages as spurious keys"
+  topic := "cryptography"
+  sources := [
+    { paper := Hellman1977, theorem := "n_k ≥ n_m (unnumbered)",
+      locator := "§I, p. 290; repeated in §II, p. 293" }
+  ]
+  theorems := [
+    Cslib.Crypto.Protocols.PerfectSecrecy.spuriousMessageCount_le,
+    Cslib.Crypto.Protocols.PerfectSecrecy.card_consistentMessages_le]
+  review := .agentReviewed
+  reviewNote := "Agent source check (0 human reviews) by a separate-context Claude Opus 5.5 \
+    agent started from the author's session, on 2026-12-23 UTC, against the 1977 journal \
+    text, §I, p. 290, and §II, p. 293 (agent review, \
+    not human review): PASS with notes; its corrections were applied."
+  scope := "For any encryption with every key injective and a finite key type, the meaningful \
+    messages of L that some key enciphers as c are no more than the keys that encipher some \
+    message of L as c; so the spurious messages (all but one) are no more than the spurious keys. \
+    No probability is involved."
+
 register_result "product-message-equivocation" where
   title := "A second encipherment does not decrease the message equivocation"
   topic := "cryptography"
@@ -393,6 +452,66 @@ register_result "permutation-cipher-leaks-letter-counts" where
     edition, §2.1.6, p. 33, and Shannon 1949, §7, pp. 677–678, §15, p. 694 and §23, p. 708 \
     (agent review, not human review): FAIL on attribution, since Shannon gives the residue class \
     and the frequency facts; after he was credited, two delta re-checks passed."
+
+register_result "substituted-transposition-leaks-count-profile" where
+  title := "A uniformly random substitution followed by a transposition leaks exactly the count \
+    profile of the message"
+  topic := "cryptography"
+  original := true
+  sources := [
+    { paper := Shannon1949Secrecy,
+      theorem := "Substitution followed by transposition as a product; substitution and \
+        transposition commute; Theorem 2 (background)",
+      locator := "§6, pp. 671–672; §7, p. 674" }
+  ]
+  theorems := [
+    Cslib.Crypto.Protocols.PerfectSecrecy.substTranspositionScheme_mutualInfo,
+    Cslib.Crypto.Protocols.PerfectSecrecy.substTranspositionScheme_mutualInfo_le,
+    Cslib.Crypto.Protocols.PerfectSecrecy.exists_substTranspositionScheme_mutualInfo_eq]
+  scope := "For words Fin L → α over a finite alphabet α : Type, enciphered as k ∘ m ∘ σ with k a \
+    uniformly random permutation of α and σ an independent uniformly random permutation of the \
+    positions, and any prior on words: I(M; C) is the entropy of the count profile (for each \
+    n ≤ L, how many letters occur n times), at most log₂ of the number of count profiles that \
+    words Fin L → α realize, which some prior reaches for a nonempty alphabet. Shannon gives a \
+    substitution followed by a transposition as an example of product encipherment, which is \
+    often used (p. 671), says substitution and transposition commute (p. 672) and that the \
+    product of two commuting pure ciphers is pure (Theorem 2, p. 674), but does not give its \
+    residue class, the information identity or the bound. No adversary or computational bound."
+  review := .agentReviewed
+  reviewNote := "Agent source check (0 human reviews) by a separate-context Claude Opus 5.5 \
+    agent started from the author's session, on 2026-12-23 UTC, against Shannon 1949, §6, \
+    pp. 671–672 and §7, p. 674 (agent review, not human review): PASS with notes; the background \
+    passages were added and a paraphrase reworded, and a delta re-check passed."
+
+register_result "periodic-cipher-leaks-column-pattern" where
+  title := "A periodic cipher with independent uniformly random alphabets leaks exactly the column \
+    pattern of the message"
+  topic := "cryptography"
+  original := true
+  sources := [
+    { paper := Shannon1949Secrecy,
+      theorem := "Multiple mixed alphabet substitution; mixed alphabet Vigenère (background)",
+      locator := "§4, item 8, p. 668; §7, p. 673; §15, p. 698" }
+  ]
+  theorems := [
+    Cslib.Crypto.Protocols.PerfectSecrecy.periodicScheme_mutualInfo,
+    Cslib.Crypto.Protocols.PerfectSecrecy.periodicScheme_mutualInfo_le,
+    Cslib.Crypto.Protocols.PerfectSecrecy.exists_periodicScheme_mutualInfo_eq]
+  scope := "For words Fin L → α over a finite alphabet, a period p > 0 and a key of p independent \
+    uniformly random permutations of α, position i enciphered by the permutation of column \
+    i mod p, and any prior on words: I(M; C) is the entropy of the column pattern (which \
+    positions in the same column carry the same letter), at most log₂ of the number of column \
+    patterns that words Fin L → α realize, which some prior reaches for a nonempty alphabet. \
+    Shannon describes this cipher as a set of simple substitutions used in sequence (p. 668), \
+    lists the mixed alphabet Vigenère with each key equally likely among the ciphers homogeneous \
+    in the key (p. 673), and describes it as d alphabets mixed independently and used \
+    sequentially (p. 698), but does not give its residue class, the information identity or the \
+    bound. No adversary or computational bound."
+  review := .agentReviewed
+  reviewNote := "Agent source check (0 human reviews) by a separate-context Claude Opus 5.5 \
+    agent started from the author's session, on 2026-12-23 UTC, against Shannon 1949, §4, \
+    p. 668, §7, p. 673 and §15, p. 698 (agent review, not human review): PASS with notes; the \
+    background passages were added and a paraphrase reworded, and a delta re-check passed."
 
 register_result "key-equivocation-at-least-message-equivocation" where
   title := "Key equivocation is at least message equivocation: H(M | C) ≤ H(K | C)"

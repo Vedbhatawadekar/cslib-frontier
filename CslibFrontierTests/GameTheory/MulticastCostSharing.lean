@@ -9,9 +9,6 @@ module
 
 import CslibFrontier.GameTheory.Cooperative.MulticastCostSharing
 import CslibFrontier.GameTheory.Cooperative.MulticastLowerBounds
-import Mathlib.Tactic.FinCases
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.NormNum
 
 /-!
 # Multicast cost sharing: concrete witnesses, boundary cases, and mechanism separations
@@ -37,9 +34,10 @@ Checked examples and non-vacuity witnesses for
      `NoPositiveTransfers` + `1`-budget balance + welfare maximization for `|A| ≥ 2`, `C > 0`.
    - Concrete `Fin 3` harmonic bound `(H_3 - 1) * 6 = 5` (both upper bound and tight lower bound).
    - Boundary witnesses: `|A| = 1` (`Fin 1`, `H_1 - 1 = 0`, zero welfare loss for `SH`) and `C = 0`.
-3. **Path cut communication lower bound (`pathMulticast 3`)**:
-   - Injectivity of `pathBottomShare 3`, bottom-service characterization, and concrete `(4 : ℕ∞)`
-     communication complexity lower bound.
+3. **Disjointness cut communication lower bound (`disjointnessMulticast 3 3`)**:
+   - Concrete `{0, 1}`-cost, `O(log n)`-bit-bid deterministic `(4 : ℕ∞)` lower bound, `3`
+     separating bridge links, and disjoint vs. intersecting separation on
+     `disjointnessMulticast 3 3`.
 -/
 
 set_option linter.privateModule false
@@ -374,13 +372,29 @@ example :
 
 /-! ## 2. Single-link separations, impossibility, `(H_n - 1) C` tightness, and boundaries -/
 
-/-- On `singleLinkMulticast (Fin 2) 6`, `shMechanism` is group-strategyproof while `mcMechanism`
-is NOT group-strategyproof. -/
+/-- On `singleLinkMulticast (Fin 2) 6`, `shMechanism` is group-strategyproof (so no coalition has a
+beneficial deviation on nonnegative valuation and bid profiles), whereas `mcMechanism` admits a
+nonnegative-domain beneficial coalition deviation (`0 ≤ u`, `0 ≤ z`) and hence is NOT
+group-strategyproof. -/
 example :
-    (singleLinkMulticast (Fin 2) 6 (by norm_num)).shMechanism.IsGroupStrategyproof ∧
-    ¬ (singleLinkMulticast (Fin 2) 6 (by norm_num)).mcMechanism.IsGroupStrategyproof :=
-  ⟨(singleLinkMulticast (Fin 2) 6 (by norm_num)).shMechanism_isGroupStrategyproof,
-   not_mcMechanism_isGroupStrategyproof_singleLink (by decide) (by norm_num)⟩
+    let I := singleLinkMulticast (Fin 2) 6 (by norm_num)
+    I.shMechanism.IsGroupStrategyproof ∧
+    (∀ (u z : Fin 2 → ℝ) (S : Finset (Fin 2)),
+      (∀ i, 0 ≤ u i) → (∀ i, 0 ≤ z i) →
+      ¬ ((∀ i ∈ S, I.shMechanism.utility u u i ≤ I.shMechanism.utility u (S.piecewise z u) i) ∧
+        ∃ i ∈ S, I.shMechanism.utility u u i < I.shMechanism.utility u (S.piecewise z u) i)) ∧
+    (∃ (u z : Fin 2 → ℝ) (S : Finset (Fin 2)),
+      (∀ i, 0 ≤ u i) ∧ (∀ i, 0 ≤ z i) ∧
+      (∀ i ∈ S, I.mcMechanism.utility u u i ≤ I.mcMechanism.utility u (S.piecewise z u) i) ∧
+      ∃ i ∈ S, I.mcMechanism.utility u u i < I.mcMechanism.utility u (S.piecewise z u) i) ∧
+    ¬ I.mcMechanism.IsGroupStrategyproof := by
+  intro I
+  have hsh := I.shMechanism_isGroupStrategyproof
+  exact ⟨hsh,
+    fun u z S _ _ =>
+      (CostSharingMechanism.isGroupStrategyproof_iff_not_beneficial _).mp hsh u z S,
+    exists_beneficial_deviation_mcMechanism_singleLink (by decide) (by norm_num),
+    not_mcMechanism_isGroupStrategyproof_singleLink (by decide) (by norm_num)⟩
 
 /-- Concrete impossibility instance on `Fin 2` with link cost `C = 12`. -/
 example :
@@ -441,29 +455,23 @@ example (b : Fin 4 → ℝ) (hb : ∀ i, 0 ≤ b i) (R : Finset (Fin 4)) :
   dsimp only at h
   linarith
 
-/-! ## 3. Path cut communication lower bound witnesses (`pathMulticast 3`) -/
+/-! ## 3. Disjointness cut communication lower bound witnesses (`disjointnessMulticast 3 3`) -/
 
-/-- Concrete witnesses on the `5`-node path multicast tree `pathMulticast 3`:
-- distinct active spine patterns `x₀ ≠ x₁` induce distinct bottom Shapley shares;
-- Bob's bottom receiver is served on `(x, x)` and excluded on one of `(x₀, x₁)`, `(x₁, x₀)`;
-- every deterministic two-party protocol across the bottom cut link uses at least `4` bits. -/
+/-- Concrete deterministic `(n + 1) = 4`-bit lower bound, unit-cost Shapley share, rational bid
+magnitude, and `3`-bridge-link check on `disjointnessMulticast 3 3` (Theorem 14.1 deterministic
+witness without super-exponential edge costs). -/
 example :
-    let x₀ : Cslib.BitString 3 := fun _ => false
-    let x₁ : Cslib.BitString 3 := fun _ => true
-    pathBottomShare 3 x₀ ≠ pathBottomShare 3 x₁ ∧
-    Sum.inr () ∈ (pathMulticast 3).shMechanism.serviced (pathBidProfile 3 x₁ x₁) ∧
+    (disjointnessMulticast 3 3).shShare {Sum.inl 0} (Sum.inl 0) = 1 ∧
+    disjointnessBidProfile 3 (fun _ => true) (fun _ => false) (Sum.inl 2) = 1 / 9 ∧
+    (disjointnessBridgeLinks 3).card = 3 ∧
     (4 : ℕ∞) ≤ Cslib.Communication.Protocol.ecomplexityFun
-      (fun x y : Cslib.BitString 3 =>
-        decide (Sum.inr () ∈ (pathMulticast 3).shMechanism.serviced (pathBidProfile 3 x y))) := by
-  intro x₀ x₁
-  refine ⟨fun h => ?_, ?_, ?_⟩
-  · have hfun := pathBottomShare_injective 3 h
-    have h0 := congrFun hfun 0
-    simp [x₀, x₁] at h0
-  · rw [mem_pathMulticast_shMechanism_serviced_iff]
-  · have h := le_ecomplexityFun_pathMulticast_shServiced (k := 3) (by omega)
-    norm_num at h
-    simpa only [MulticastInstance.shMechanism_serviced] using h
+      (disjointnessShBit 3 3 (by decide)) := by
+  refine ⟨?_, ?_, disjointnessBridgeLinks_card 3, ?_⟩
+  · simp only [disjointnessMulticast_shShare, Finset.mem_singleton, ↓reduceIte,
+      Finset.card_singleton, Nat.cast_one, div_one]
+  · norm_num [disjointnessBidProfile]
+  · exact Cslib.GameTheory.Protocol.le_ecomplexityFun_disjointnessMulticast_shServiced
+      (n := 3) (m := 3) (by decide)
 
 /-- Concrete disjoint vs. intersecting separation on `disjointnessMulticast 3 3`. -/
 example :

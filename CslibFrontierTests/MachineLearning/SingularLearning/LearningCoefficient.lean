@@ -7,13 +7,16 @@ Authors: Richard Dodson
 module
 -- upstream: local-only (tests)
 
+import CslibFrontier.MachineLearning.SingularLearning.LearningCoefficient.Comparison
 import CslibFrontier.MachineLearning.SingularLearning.LearningCoefficient.Integrability
+import CslibFrontier.MachineLearning.SingularLearning.LearningCoefficient.MonomialZeta
 import CslibFrontier.MachineLearning.SingularLearning.LearningCoefficient.PartitionLimit
 import CslibFrontier.MachineLearning.SingularLearning.LearningCoefficient.Regular
 import CslibFrontier.MachineLearning.SingularLearning.LearningCoefficient.Rules
 import CslibFrontier.MachineLearning.SingularLearning.LearningCoefficient.Submersion
 import CslibFrontier.MachineLearning.SingularLearning.LearningCoefficient.VolumeOrder
 import CslibFrontier.MachineLearning.SingularLearning.LearningCoefficient.Weighted
+import CslibFrontier.MachineLearning.SingularLearning.LearningCoefficient.Zeta
 import CslibFrontier.MachineLearning.SingularLearning.ModularAddition.Problem
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 
@@ -21,9 +24,12 @@ import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 # Tests for the local learning coefficient and regular minima
 
 Boundary witnesses for `LearningCoefficient`, `LearningCoefficient.Regular`,
-`LearningCoefficient.Submersion`, `LearningCoefficient.VolumeOrder` and
-`LearningCoefficient.PartitionLimit`:
-* tied and distinct monomial exponents give different multiplicities and partition constants;
+`LearningCoefficient.Submersion`, `LearningCoefficient.VolumeOrder`,
+`LearningCoefficient.MonomialZeta` and `LearningCoefficient.PartitionLimit`:
+* tied and distinct monomial exponents give different multiplicities, pole orders and
+  partition constants;
+* on sufficiently small balls, volume bounds recover the monomial pole order and analyticity
+  to its right.
 * a function bounded below by a positive constant has coefficient `⊤`;
 * the zero function on `ℝ` has volume exponent at most `0` in the unit ball;
 * `x ^ 2 + x ^ 3` has coefficient `1 / 2` at its zero critical point `0`;
@@ -36,6 +42,26 @@ namespace CslibFrontierTests.LearningCoefficient
 
 open Cslib.MachineLearning Filter MeasureTheory Module
 open scoped Topology
+
+example {ι : Type*} [Fintype ι] {n : ι → ℕ} {l : ℝ}
+    {u : (ι → ℝ) → ℝ} (hn : ∀ i, 0 < n i)
+    (hl : IsLeast (Set.range fun i => (n i : ℝ)⁻¹) l) (hu : ContinuousAt u 0)
+    (hp : 0 < u 0) :
+    learningCoeff (fun x => u x * ∏ i, |x i| ^ n i) 0 = l := by
+  refine (hasVolumeOrder_unit_mul_absMonomial (a := fun i => (n i : ℝ))
+    (fun i => by exact_mod_cast hn i) hl hu hp ?_).learningCoeff_eq
+  simp only [Real.rpow_natCast]
+  exact EventuallyEq.rfl
+
+example {K g : ℝ → ℝ} {w : ℝ} {n : ℕ} (hn : 0 < n)
+    (hg : ContinuousAt g w) (hp : g w ≠ 0)
+    (he : K =ᶠ[𝓝 w] fun x => (x - w) ^ n * g x) :
+    HasVolumeOrder (fun x => |K x|) w (n : ℝ)⁻¹ 1 := by
+  refine hasVolumeOrder_unit_mul_abs_sub_rpow (by exact_mod_cast hn)
+    hg.abs (abs_pos.mpr hp) ?_
+  filter_upwards [he] with x hx
+  rw [hx, abs_mul, abs_pow, Real.rpow_natCast, mul_comm]
+
 
 example {E : Type*} [PseudoMetricSpace E] [MeasureSpace E] (K : E → ℝ) {δ : ℝ} (hδ : 0 < δ)
     (hK : ∀ x, δ ≤ K x) (w : E) : learningCoeff K w = ⊤ := by
@@ -248,6 +274,70 @@ example : HasVolumeOrder (absMonomial ![(2 : ℝ), 1]) 0 (2⁻¹) 1 := by
 example {l : ℝ} {m : ℕ} (h : HasVolumeOrder (absMonomial (fun _ : Fin 2 => 2)) 0 l m) :
     l = 2⁻¹ ∧ m = 2 :=
   h.unique tied_order
+
+/-! ### Poles of the zeta integral on the same cubes -/
+
+example {ι : Type*} [Fintype ι] {a : ι → ℝ} {r : ℝ} {z : ℂ} (hr : 0 < r)
+    (hz : ∀ i, -1 < a i * z.re) :
+    (∫ x in Metric.ball (0 : ι → ℝ) r, (absMonomial a x : ℂ) ^ z) =
+      ∏ i, (2 * (r : ℂ) ^ (1 + (a i : ℂ) * z)) / (1 + (a i : ℂ) * z) := by
+  rw [(integral_absMonomial_cpow hr hz).2, absMonomialZeta_eq]
+
+example : meromorphicOrderAt (absMonomialZeta (fun _ : Fin 2 => 2) 1)
+    (-(2 : ℂ)⁻¹) = -2 := by
+  rw [meromorphicOrderAt_absMonomialZeta _ one_ne_zero]
+  norm_num
+
+example : meromorphicOrderAt (absMonomialZeta ![(2 : ℝ), 1] 1)
+    (-(2 : ℂ)⁻¹) = -1 := by
+  rw [meromorphicOrderAt_absMonomialZeta _ one_ne_zero]
+  have he : ({i : Fin 2 | 1 + ((![(2 : ℝ), 1] i : ℝ) : ℂ) * (-(2 : ℂ)⁻¹) = 0} :
+      Finset (Fin 2)) = {0} := by
+    ext i
+    fin_cases i <;> norm_num
+  rw [he]
+  norm_num
+
+open Finset in
+example {ι : Type*} [Fintype ι] {a : ι → ℝ} {r l : ℝ}
+    (ha : ∀ i, 0 < a i) (hl : IsLeast (Set.range fun i => (a i)⁻¹) l) (hr : 0 < r) :
+    learningCoeff (absMonomial a) 0 = l ∧
+    meromorphicOrderAt (absMonomialZeta a r) (-(l : ℂ)) < 0 := by
+  have hv := hasVolumeOrder_absMonomial ha hl
+  refine ⟨hv.learningCoeff_eq, ?_⟩
+  rw [(absMonomialZeta_rightmost ha hl hr).2.1]
+  have hpos := hv.2.1
+  exact_mod_cast neg_lt_zero.mpr (show (0 : ℤ) < ↑(#{i | (a i)⁻¹ = l}) by exact_mod_cast hpos)
+
+open Metric Finset in
+-- Recover the monomial pole order from volume bounds without the monomial order formula.
+example {ι : Type} [Fintype ι] {a : ι → ℝ} {l : ℝ} (ha : ∀ i, 0 < a i)
+    (hl : IsLeast (Set.range fun i => (a i)⁻¹) l) :
+    ∀ᶠ r : ℝ in 𝓝[>] 0, meromorphicOrderAt (absMonomialZeta a r) (-(l : ℂ)) =
+      ↑(-((#{i | (a i)⁻¹ = l} : ℕ) : ℤ)) ∧
+        ∀ z : ℂ, -l < z.re → AnalyticAt ℂ (absMonomialZeta a r) z := by
+  obtain ⟨i, hi⟩ := hl.1
+  have hl' := (inv_pos.mpr (ha i)).trans_eq hi
+  have hv := (hasVolumeOrder_absMonomial ha hl).zeta_rightmost hl'
+  filter_upwards [self_mem_nhdsWithin, hv] with r (hr : 0 < r) h
+  have hm : AEMeasurable (absMonomial a) (volume.restrict (ball (0 : ι → ℝ) r)) := by
+    rw [funext (absMonomial_eq a)]
+    exact (Finset.measurable_prod Finset.univ fun j _ =>
+      (continuous_abs.measurable.comp (measurable_pi_apply j)).pow_const (a j)).aemeasurable
+  have hb : ∀ᵐ x ∂volume.restrict (ball (0 : ι → ℝ) r), absMonomial a x ≤ ∏ j, r ^ a j := by
+    filter_upwards [ae_restrict_mem measurableSet_ball] with x hx
+    have h : ∀ j, |x j| < r := by simpa [ball_pi _ hr, Set.mem_pi] using hx
+    rw [absMonomial_eq]
+    exact Finset.prod_le_prod₀ (fun j _ => Real.rpow_nonneg (abs_nonneg _) _)
+      fun j _ => Real.rpow_le_rpow (abs_nonneg _) (h j).le (ha j).le
+  refine h measure_ball_lt_top.ne hm ⟨_, hb⟩ _ (meromorphic_absMonomialZeta a r _) ?_
+  intro z hz
+  symm
+  apply (integral_absMonomial_cpow hr ?_).2
+  intro j
+  have hlt := lt_of_le_of_lt (neg_le_neg (hl.2 (Set.mem_range_self j))) hz
+  rw [mul_comm, ← div_lt_iff₀ (ha j), neg_div, one_div]
+  exact hlt
 
 open scoped Real
 

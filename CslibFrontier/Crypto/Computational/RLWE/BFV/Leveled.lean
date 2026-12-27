@@ -76,6 +76,7 @@ input noise, or the key errors leave their bounds.
 
 ## Main results
 
+* `Cslib.Crypto.RLWE.BFV.gate_phase_and_noise_le`: single-gate phase invariant and noise bound.
 * `Cslib.Crypto.RLWE.BFV.program_trace_phase_and_noise_le`: phase invariant and noise bound on
   every wire of a program.
 * `Cslib.Crypto.RLWE.BFV.decrypt_circuit_eval`: decryption correctness of circuit outputs.
@@ -143,25 +144,27 @@ variable {d t m : ℕ}
   | .automorph j, x => galoisAutomorph (auts j).val (auts j).property.1 (x 0)
 
 /-- Homomorphic evaluation: ciphertext addition, `BFV.mul` with relinearization key `rlk`,
-constants as `trivialCt`, and automorphism `j` key-switched with `autk j`. -/
+constants as `trivialCt`, and automorphism `j` key-switched with `autk j`. Every gate output is
+materialized via `RLWE.materializeCiphertext` so evaluating shared DAG subcircuits does not stack
+unmemoized `Fin d` coefficient closures. -/
 @[expose] def ctInterpretation {q : ℕ} (P : LeveledParams q)
     (auts : Fin m → {k : ℕ // Odd k ∧ k.Coprime d}) (rlk : KeySwitchKey d q P.ksLen)
     (autk : Fin m → KeySwitchKey d q P.ksLen) :
     Interpretation (circuitSignature d t m) (Ciphertext d q)
-  | .arith .add, x => x 0 + x 1
-  | .arith .mul, x => BFV.mul t P.b P.ksLen rlk (x 0) (x 1)
-  | .arith (.const msg), _ => trivialCt t (plainLift msg)
+  | .arith .add, x => materializeCiphertext (x 0 + x 1)
+  | .arith .mul, x => materializeCiphertext (BFV.mul t P.b P.ksLen rlk (x 0) (x 1))
+  | .arith (.const msg), _ => materializeCiphertext (trivialCt t (plainLift msg))
   | .automorph j, x =>
-      automorphKeySwitch P.b P.ksLen (auts j).val (auts j).property.1 (autk j) (x 0)
+      materializeCiphertext
+        (automorphKeySwitch P.b P.ksLen (auts j).val (auts j).property.1 (autk j) (x 0))
 
 /-- Worst-case `ℓ_∞` noise bound in `ℕ`: `B₁ + B₂ + q % t` for addition,
-`⌊tensorNoiseBound⌋₊` plus relinearization noise for multiplication, `0` for constants, and
-key-switching noise plus `q % t` for automorphisms. -/
+`mulNoise` for multiplication, `0` for constants, and key-switching noise plus `q % t` for
+automorphisms. -/
 @[expose] def noiseInterpretation {q : ℕ} (P : LeveledParams q) :
     Interpretation (circuitSignature d t m) ℕ
   | .arith .add, B => B 0 + B 1 + q % t
-  | .arith .mul, B =>
-      ⌊tensorNoiseBound d t q P.secretBd (B 0) (B 1)⌋₊ + P.ksLen * d * (2 ^ P.b - 1) * P.kskBd
+  | .arith .mul, B => mulNoise d t q P.b P.ksLen P.kskBd P.secretBd (B 0) (B 1)
   | .arith (.const _), _ => 0
   | .automorph _, B => B 0 + P.ksLen * d * (2 ^ P.b - 1) * P.kskBd + q % t
 
@@ -187,32 +190,11 @@ structure LeveledParams.ValidKeys {q : ℕ} (P : LeveledParams q)
 
 /-! ### Noise invariant and correctness -/
 
-/-- An integer at most a rational bound `T + k` is at most `⌊T⌋₊ + k`. -/
-private theorem abs_le_floor_add {x : ℤ} {T : ℚ} {k : ℕ} (h : |(x : ℚ)| ≤ T + k) :
-    |x| ≤ ((⌊T⌋₊ + k : ℕ) : ℤ) := by
-  rcases le_or_gt |x| k with hle | hlt
-  · exact hle.trans (by exact_mod_cast Nat.le_add_left k ⌊T⌋₊)
-  · have hcast : (((|x| - k).toNat : ℕ) : ℚ) = |(x : ℚ)| - k := by
-      rw [← Int.cast_abs, ← Int.cast_natCast (R := ℚ), Int.toNat_of_nonneg (by omega)]
-      push_cast
-      ring
-    have hfloor := Nat.le_floor (show (((|x| - k).toNat : ℕ) : ℚ) ≤ T by linarith)
-    omega
-
-/-- A noise bound `N` with `q ≤ 2 * N` holds for every ciphertext: the centered lift of
-`ct.phase s - castPoly (Δ • M)` is a noise representative with coefficients of magnitude at most
-`q / 2`. -/
-private theorem exists_phaseRel_abs_le {q N : ℕ} [NeZero q] (hN : q ≤ 2 * N)
-    (s : Negacyclic (ZMod q) d) (ct : Ciphertext d q) (M : Negacyclic ℤ d) :
-    ∃ v : Negacyclic ℤ d, PhaseRel t s ct M v ∧ ∀ i, |v.coeffs i| ≤ N :=
-  ⟨centerLiftPoly (ct.phase s - castPoly ((delta q t : ℤ) • M)), by simp [PhaseRel, map_add],
-    fun i => (abs_centerLiftPoly_le _ i).trans (by exact_mod_cast (by omega : q / 2 ≤ N))⟩
-
 /-- One gate preserves the phase invariant: if its operands encrypt their plaintext values with
 noise at most their bounds, its output encrypts the gate's plaintext value with noise at most the
 gate's bound. A multiplication whose bound is below `q / 2` has operand bounds below `q / 2`, as
 `mul_phase_and_noise_le` requires; otherwise its bound holds for every ciphertext. -/
-private theorem gate_phase_and_noise_le {q : ℕ} [NeZero t] [NeZero q] (P : LeveledParams q)
+theorem gate_phase_and_noise_le {q : ℕ} [NeZero t] [NeZero q] (P : LeveledParams q)
     (auts : Fin m → {k : ℕ // Odd k ∧ k.Coprime d}) {s : Negacyclic ℤ d}
     {rlk : KeySwitchKey d q P.ksLen} {e_rlk : Fin P.ksLen → Negacyclic ℤ d}
     {autk : Fin m → KeySwitchKey d q P.ksLen} {e_aut : Fin m → Fin P.ksLen → Negacyclic ℤ d}
@@ -226,27 +208,21 @@ private theorem gate_phase_and_noise_le {q : ℕ} [NeZero t] [NeZero q] (P : Lev
       PhaseRel t (castPoly s) (ctInterpretation P auts rlk autk op cts)
         (plainLift (plainInterpretation auts op ms)) v ∧
       ∀ i, |v.coeffs i| ≤ noiseInterpretation P op B := by
-  rcases Nat.eq_zero_or_pos d with rfl | hd
+  rcases Nat.eq_zero_or_pos d with rfl | _
   · exact ⟨0, Negacyclic.ext (funext fun i => i.elim0), fun i => i.elim0⟩
   rcases op with (_ | _ | msg) | j
   · obtain ⟨v₁, hph₁, hv₁⟩ := h 0
     obtain ⟨v₂, hph₂, hv₂⟩ := h 1
+    rw [ctInterpretation, materializeCiphertext_eq]
     exact ⟨_, phase_add_noise_le _ _ _ _ _ v₁ v₂ hph₁ hph₂ hv₁ hv₂⟩
-  · rcases le_or_gt q (2 * noiseInterpretation P (.arith .mul) B) with hq | hq
-    · exact exists_phaseRel_abs_le hq _ _ _
-    · obtain ⟨v₁, hph₁, hv₁⟩ := h 0
-      obtain ⟨v₂, hph₂, hv₂⟩ := h 1
-      have hfl : B 0 + B 1 ≤ ⌊tensorNoiseBound d t q P.secretBd (B 0) (B 1)⌋₊ := Nat.le_floor (by
-        rw [Nat.cast_add]
-        exact add_le_tensorNoiseBound hd (NeZero.pos t) P.secretBd (B 0) (B 1))
-      replace hq : 2 * (⌊tensorNoiseBound d t q P.secretBd (B 0) (B 1)⌋₊ + _) < q := hq
-      obtain ⟨_, _, v, _, hph, hv⟩ := mul_phase_and_noise_le P.b P.ksLen P.kskBd P.secretBd _ _
-        P.hq_decomp s hkeys.secret_le rlk e_rlk hkeys.rlk_isKSK hkeys.rlk_err_le _ _ _ _ v₁ v₂
-        hph₁ hph₂ hv₁ hv₂ (by omega) (by omega)
-      exact ⟨v, hph, fun i => abs_le_floor_add (hv i)⟩
+  · rw [ctInterpretation, materializeCiphertext_eq]
+    exact mul_phaseRel_le P.b P.ksLen P.kskBd P.secretBd (B 0) (B 1) P.hq_decomp s
+      hkeys.secret_le rlk e_rlk hkeys.rlk_isKSK hkeys.rlk_err_le (h 0) (h 1)
   · refine ⟨0, ?_, fun i => by simp [noiseInterpretation]⟩
-    simp [ctInterpretation, plainInterpretation, arithInterpretation, PhaseRel]
+    simp [ctInterpretation, materializeCiphertext_eq, plainInterpretation, arithInterpretation,
+      PhaseRel]
   · obtain ⟨v, hph, hv⟩ := h 0
+    rw [ctInterpretation, materializeCiphertext_eq]
     exact automorphKeySwitch_phase_and_noise_le P.b P.ksLen P.kskBd _ P.hq_decomp _
       (auts j).property.1 (auts j).property.2 (castPoly s) (autk j) (e_aut j) (hkeys.aut_isKSK j)
       (hkeys.aut_err_le j) _ _ v hph hv
@@ -297,16 +273,6 @@ theorem decrypt_circuit_eval {q n o : ℕ} [NeZero t] (P : LeveledParams q)
 
 /-! ### Sampled-noise decryption failure -/
 
-/-- The key with masks `a` and bodies `a r * s + 2 ^ (r * b) • s_in + castPoly (e r)` switches
-`s_in` to `s` with errors `e`. -/
-private theorem isKSK_of_masks {d q ℓ : ℕ} (b : ℕ) (s s_in : Negacyclic (ZMod q) d)
-    (a : Fin ℓ → Negacyclic (ZMod q) d) (e : Fin ℓ → Negacyclic ℤ d) :
-    IsKSK b s s_in
-      (⟨fun r => ⟨a r, a r * s + (2 ^ (r.val * b) : ZMod q) • s_in + castPoly (e r)⟩⟩ :
-        KeySwitchKey d q ℓ) e := fun r => by
-  simp only [Ciphertext.phase]
-  ring
-
 /-- Sampled-noise decryption-failure game for a BFV circuit: samples an integer secret, fresh
 encryptions of `inputs` with uniform masks and sampled noise, and relinearization and automorphism
 keys with uniform masks and sampled integer errors, evaluates `c`, and reports whether some output
@@ -325,11 +291,9 @@ decrypts to a value other than its plaintext value. -/
   let a_aut ← Probability.PMF.uniformOfFintype (Fin m → Fin P.ksLen → Negacyclic (ZMod q) d)
   let e_aut ← autErrLaw
   let sq : Negacyclic (ZMod q) d := castPoly s
-  let mkKSK (s_in : Negacyclic (ZMod q) d) (a : Fin P.ksLen → Negacyclic (ZMod q) d)
-      (e : Fin P.ksLen → Negacyclic ℤ d) : KeySwitchKey d q P.ksLen :=
-    ⟨fun r => ⟨a r, a r * sq + (2 ^ (r.val * P.b) : ZMod q) • s_in + castPoly (e r)⟩⟩
-  let rlk := mkKSK (sq ^ 2) a_rlk e_rlk
-  let autk j := mkKSK (galoisAutomorph (auts j).val (auts j).property.1 sq) (a_aut j) (e_aut j)
+  let rlk := kskEncrypt P.b sq (sq ^ 2) a_rlk e_rlk
+  let autk j := kskEncrypt P.b sq (galoisAutomorph (auts j).val (auts j).property.1 sq)
+    (a_aut j) (e_aut j)
   let cts idx := encrypt t sq (a_in idx) (v_in idx) (inputs idx)
   pure (decide (∃ j, decrypt t sq (c.eval (ctInterpretation P auts rlk autk) cts j) ≠
     c.eval (plainInterpretation auts) inputs j))
@@ -369,8 +333,8 @@ theorem succProbability_circuitDecodeErrorGame_le {q n o : ℕ} [NeZero t] [NeZe
     refine (PMF.toOuterMeasure_bind_le_add autErrLaw _ _ {true} 0
       fun e_aut _ hea_good => ?_).trans (by simpa only [add_zero] using haut)
     have hkeys : P.ValidKeys auts s _ e_rlk _ e_aut :=
-      ⟨not_not.mp hs_good, isKSK_of_masks P.b _ _ a_rlk e_rlk, not_not.mp he_good,
-        fun j => isKSK_of_masks P.b _ _ (a_aut j) (e_aut j), not_not.mp hea_good⟩
+      ⟨not_not.mp hs_good, isKSK_kskEncrypt P.b _ _ a_rlk e_rlk, not_not.mp he_good,
+        fun j => isKSK_kskEncrypt P.b _ _ (a_aut j) (e_aut j), not_not.mp hea_good⟩
     have hok : ¬ ∃ j, decrypt t (castPoly s) (c.eval (ctInterpretation P auts _ _)
         (fun idx => encrypt t (castPoly s) (a_in idx) (v_in idx) (inputs idx)) j) ≠
         c.eval (plainInterpretation auts) inputs j := fun ⟨j, hj⟩ =>
@@ -400,9 +364,8 @@ private example :
     let auts : Fin 1 → {k : ℕ // Odd k ∧ k.Coprime 2} := fun _ => ⟨3, by decide, by decide⟩
     let sq : Negacyclic (ZMod 4096) 2 := castPoly (Negacyclic.ofCoeffs ![1, -1])
     let key (target : Negacyclic (ZMod 4096) 2) : KeySwitchKey 2 4096 3 :=
-      ⟨fun j => ⟨Negacyclic.ofCoeffs ![5, 7],
-        Negacyclic.ofCoeffs ![5, 7] * sq + (2 ^ (j.val * 4) : ZMod 4096) • target +
-          castPoly (Negacyclic.ofCoeffs ![1, -1])⟩⟩
+      kskEncrypt 4 sq target (fun _ => Negacyclic.ofCoeffs ![5, 7])
+        (fun _ => Negacyclic.ofCoeffs ![1, -1])
     let inputs : Fin 2 → Negacyclic (ZMod 2) 2 :=
       ![Negacyclic.ofCoeffs ![1, 0], Negacyclic.ofCoeffs ![1, 1]]
     let cts : Fin 2 → Ciphertext 2 4096 := fun idx =>
@@ -431,5 +394,28 @@ private example :
   refine ⟨by decide, ?_⟩
   unfold circuitDecodeErrorGame
   simp [h]
+
+/-- Shared 2-gate squaring DAG `((x₀ * x₀) * (x₀ * x₀))` over `d = 2`, `t = 3`, `m = 0`: gate 1
+reads gate 0 on both wires, exercising materialized DAG subcircuit sharing in `ctInterpretation`. -/
+private def squaringDag : Circuit (circuitSignature 2 3 0) 1 1 :=
+  ⟨(Program.empty.gate ⟨CircuitOp.arith .mul, ![Wire.input 0, Wire.input 0]⟩).gate
+    ⟨CircuitOp.arith .mul, ![Wire.gate 0, Wire.gate 0]⟩, fun _ => Wire.gate 1⟩
+
+/-- Evaluating `squaringDag` via materialized `ctInterpretation` at `d = 2`, `t = 3`, `q = 2 ^ 18`
+passes the decryption guard and decrypts to `x₀ ^ 4` (`1 + 2 X` has `(1 + 2 X) ^ 4 = 1`). -/
+private example :
+    let P : LeveledParams (2 ^ 18) := ⟨6, 3, 1, 1, by decide⟩
+    let sq : Negacyclic (ZMod (2 ^ 18)) 2 := castPoly (Negacyclic.ofCoeffs ![1, -1])
+    let rlk : KeySwitchKey 2 (2 ^ 18) 3 :=
+      kskEncrypt 6 sq (sq ^ 2) (fun _ => Negacyclic.ofCoeffs ![5, 7])
+        (fun _ => Negacyclic.ofCoeffs ![1, -1])
+    let inputs : Fin 1 → Negacyclic (ZMod 3) 2 := ![Negacyclic.ofCoeffs ![1, 2]]
+    let cts : Fin 1 → Ciphertext 2 (2 ^ 18) := fun idx =>
+      encrypt 3 sq (Negacyclic.ofCoeffs ![11, 13]) (Negacyclic.ofCoeffs ![1, -1]) (inputs idx)
+    2 * (3 * squaringDag.eval (noiseInterpretation P) (fun _ => 1) 0 + (2 ^ 18 % 3) * (3 - 1)) <
+        2 ^ 18 ∧
+      decrypt 3 sq (squaringDag.eval (ctInterpretation P Fin.elim0 rlk Fin.elim0) cts 0) =
+        squaringDag.eval (plainInterpretation Fin.elim0) inputs 0 := by
+  decide +kernel
 
 end Cslib.Crypto.RLWE.BFV
