@@ -14,6 +14,7 @@ Declarations are in `Cslib.Database`.
 | Finite relations | [Relational/Basic.lean](Relational/Basic.lean) | `Row`, `Table`, `Compatible`, `project`, `join`, `semijoin`; `mem_join`, `semijoin_eq_project_join`, `join_semijoin_left` |
 | Join trees | [Relational/JoinTree.lean](Relational/JoinTree.lean) | `JoinTree`, `JoinTree.bag`, `JoinTree.graph`; `JoinTree.preconnected_bag` (running intersection), `JoinTree.exists_iso_of_isTree` |
 | Yannakakis' algorithm | [Relational/Yannakakis.lean](Relational/Yannakakis.lean) | `JoinTree.Tables`, `JoinTree.reduce`, `JoinTree.evaluate`; `JoinTree.mem_evaluate_reduce` (exactly the answers), `JoinTree.table_reduce` (full reducer) |
+| Functional dependencies | [Dependency/Functional.lean](Dependency/Functional.lean), [Dependency/AttributeClosure.lean](Dependency/AttributeClosure.lean) | `FunctionalDependency`, `implies_iff_derivable` (Armstrong), `attributeClosure`, `implies_iff_subset_attributeClosure` |
 
 ## Conventions & Scope
 
@@ -22,6 +23,8 @@ Declarations are in `Cslib.Database`.
   [Languages/SQL/](../Languages/SQL/Query.lean); no theorem connects the two yet.
 - **Schemas are in the types:** a `Row D S` gives each attribute `a ∈ S` a value in `D a`. Tables are
   finite, but the value types need not be.
+- **Dependencies:** `FunctionalDependency S` takes attributes from `S`; `Implies` is over finite
+  tables. Completeness and the closure test need `[∀ a : S, Nontrivial (D a)]`. No keys or chase yet.
 - **Reason by membership:** use `mem_project`, `mem_join`, `mem_semijoin` and `mem_evaluate` instead
   of unfolding the operations.
 - **`JoinTree` is separate from tree decompositions:** the module docstring of
@@ -38,4 +41,4 @@ Declarations are in `Cslib.Database`.
   disjoint schemas and columns of different types.
 - **Running the algorithm:** [Yannakakis.lean](../../CslibFrontierTests/Databases/Yannakakis.lean).
   The bodies of `evaluate`, `bottomUp`, `topDown` and `reduce` are not exposed, so this `module` file
-  uses `import all` to let `decide` evaluate them.
+  uses `import all` to let `decide` evaluate them, as `attributeClosure` and `Derivable` would.
