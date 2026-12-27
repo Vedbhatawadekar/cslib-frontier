@@ -142,7 +142,8 @@ Topic pull request: [#10](https://github.com/Vedbhatawadekar/cslib-frontier/pull
 ## How work lands
 
 - A formalizer agent and a checking agent per topic. The checking agent comments but never approves; a milestone counts as reviewed only after an independent review.
-- CI on a topic pull request waits until comments from reviewers outside the authoring session are addressed. It then runs once; any further run needs the repository owner's go-ahead. Commits pushed before that carry `[skip ci]`.
+- CI on the fork may be run to check work. On the main project, a pull request first waits for a review from outside. After that review is addressed, CI is run once, and again only with the repository owner's go-ahead. If nobody picks a pull request up, tell the owner.
+- One pull request at a time on the main project until the owner asks for more.
 - The main project allows two unmerged pull requests per contributor, so few topics are worked at once.
 - Reuse what Mathlib, CSLib and this library already have before defining anything.
 - State what was proved, what was assumed and which sources are unchecked.
