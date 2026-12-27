@@ -27,7 +27,7 @@ New theorems and algorithms for this topic are added as new rows.
 - Add one lemma per side that moves a reindexing out of a `join` argument. After `join_comm` or
   `join_assoc` this now takes a detour through `project_join`, and project policy fixes such friction
   in the same pull request.
-- M2 then needs a whole review by a reviewer who did not review M1.
+- M1 and M2 each still need an independent review. The agent notes on the pull request do not count.
 - M3 waits until M1 has merged: the project allows two unmerged pull requests.
 
 ## Easy to get wrong
